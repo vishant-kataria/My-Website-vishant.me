@@ -6,6 +6,25 @@
     <title>day count</title>
     <link rel="stylesheet" href="daycount.css" />
     <link rel="icon" href="dailycalculator.png" type="image/x-icon" />
+    <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "REDACTED_FIREBASE_KEY",
+    authDomain: "daycount-b1ab6.firebaseapp.com",
+    projectId: "daycount-b1ab6",
+    storageBucket: "daycount-b1ab6.firebasestorage.app",
+    messagingSenderId: "100512162709",
+    appId: "1:100512162709:web:2016c57f96bfaafbec8c9c"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
   </head>
   <body>
     <h1>Day Count Calculator<br /></h1>

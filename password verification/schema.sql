@@ -23,7 +23,7 @@ BEGIN
     RETURN 401;
   END IF;
   DELETE FROM public.project_admin_attempts WHERE ip = client_ip;
-  INSERT INTO public.project_admin_sessions VALUES (digest, client_ip, now() + interval '24 hours');
+  INSERT INTO public.project_admin_sessions VALUES (digest, client_ip, now() + interval '5 minutes');
   RETURN 200;
 END;
 $$;

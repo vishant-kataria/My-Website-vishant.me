@@ -8,7 +8,7 @@
   ],
   "rewrites": [
     { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree" },
-    { "source": "/link-tree/:path+", "destination": "https://link-tree-dtfm.vercel.app/link-tree/:path+" },
+    { "source": "/link-tree/:path*", "destination": "https://link-tree-dtfm.vercel.app/link-tree/:path*" },
     { "source": "/projects/api/cleanup", "destination": "/api/project-cleanup" },
     { "source": "/projects/api/:action", "destination": "/api/project-admin?action=:action" },
     { "source": "/api/:action", "destination": "/api/website?action=:action" }

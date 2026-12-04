@@ -18,17 +18,9 @@ async function adminRequest(action, method, data) {
   if (!response.ok) throw Error(result.error || 'Request failed');
   return result;
 }
-const signOut = document.getElementById('sign-out');
 async function sessionActive() {
-  const result = await adminRequest('auth','GET');
-  signOut.hidden = !result.authenticated;
-  return result.authenticated;
+  return (await adminRequest('auth','GET')).authenticated;
 }
-signOut.onclick = async () => {
-  try { await adminRequest('auth','DELETE'); signOut.hidden = true; }
-  catch (error) { alert(error.message); }
-};
-sessionActive().catch(() => {});
 function loadProjects() { return api('projects'); }
 function addProject(data) { return adminRequest('projects','POST',data); }
 function updateProject(id,data) { return adminRequest('projects','PATCH',{...data,id}); }
@@ -77,7 +69,6 @@ async function askPassword(message) {
       try {
         await adminRequest('auth','POST',{password:pwd});
         pwdInput.value = '';
-        signOut.hidden = false;
         cleanup();
         resolve(true);
       } catch (error) {
@@ -310,7 +301,8 @@ list.addEventListener("click", async (e) => {
     e.stopPropagation();
     const ok = await askPassword("Enter password to delete this project:");
     if (!ok) return;
-    if (!window.confirm('Delete this project?')) return;
+    const name = e.target.closest('.project-row').querySelector('.row-name').textContent;
+    if (!window.confirm(`Are you sure you want to delete “${name}”?`)) return;
     await deleteProject(Number(id));
     await render();
   }

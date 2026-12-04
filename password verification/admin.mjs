@@ -36,7 +36,7 @@ export async function admin(req, res, action, local = false) {
         [ip, matched, hash('session-v2:' + fresh).toString('hex')]);
       const status = Number(row.status);
       if (status !== 200) throw fail(status,status === 429 ? 'Too many attempts. Try again in 15 minutes.' : 'Incorrect password');
-      cookie(fresh,86400);
+      cookie(fresh,300);
       return reply(200,{authenticated:true});
     }
     if (action === 'auth' && req.method === 'DELETE') {

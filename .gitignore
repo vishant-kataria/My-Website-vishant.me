@@ -4,3 +4,5 @@ setup_db.js
 .env
 .env.*
 !.env.example
+dist/
+.vercel/

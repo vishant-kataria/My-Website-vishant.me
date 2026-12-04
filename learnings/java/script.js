@@ -1,7 +1,14 @@
+let ownerPassword;
 async function api(action, data = {}) {
+  if (ownerPassword) data.password = ownerPassword;
   const response = await fetch('/api/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
+  if (response.status === 401) {
+    ownerPassword = window.prompt('Enter the website owner password to access the day counter.');
+    if (ownerPassword) return api(action, data);
+    throw Error('Sign-in cancelled');
+  }
   if (!response.ok) {
     alert('Database request failed. Check the local server and try again.');
     throw Error('Database request failed');

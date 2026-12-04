@@ -4,10 +4,11 @@
   "crons": [{ "path": "/projects/api/cleanup", "schedule": "15 3 * * *" }],
   "redirects": [
     { "source": "/project", "destination": "/projects/", "permanent": false },
-    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false },
-    { "source": "/link-tree/", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false }
+    { "source": "/link-tree/", "destination": "/link-tree", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree" },
+    { "source": "/link-tree/:path+", "destination": "https://link-tree-dtfm.vercel.app/link-tree/:path+" },
     { "source": "/projects/api/cleanup", "destination": "/api/project-cleanup" },
     { "source": "/projects/api/:action", "destination": "/api/project-admin?action=:action" },
     { "source": "/api/:action", "destination": "/api/website?action=:action" }

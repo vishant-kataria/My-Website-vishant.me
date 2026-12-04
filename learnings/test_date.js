@@ -1,5 +1,6 @@
-const url = 'https://ep-twilight-silence-aoldtn59-pooler.c-2.ap-southeast-1.aws.neon.tech/sql';
-const conn = 'postgresql://neondb_owner:npg_Efu38ChnpPbm@ep-twilight-silence-aoldtn59-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+const conn = process.env.DATABASE_URL;
+if (!conn) throw new Error('Set DATABASE_URL before running this maintenance script.');
+const url = new URL('/sql', 'https://' + new URL(conn).hostname).href;
 
 async function run() {
   await fetch(url, { method: 'POST', headers: { 'Neon-Connection-String': conn }, body: JSON.stringify({ query: 'DROP TABLE IF EXISTS test_date' }) });

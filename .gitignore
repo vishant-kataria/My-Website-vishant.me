@@ -1,3 +1,6 @@
 ﻿node_modules
 package-lock.json
 setup_db.js
+.env
+.env.*
+!.env.example

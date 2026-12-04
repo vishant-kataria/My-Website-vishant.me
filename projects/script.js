@@ -9,18 +9,30 @@ async function api(action, data = {}) {
   return response.json();
 }
 
-let password = '';
-async function verifyDeletePassword(value) {
-  const rows = await api('verify', {password: value});
-  if (rows.length) password = value;
-  return rows.length > 0;
+async function adminRequest(action, method, data) {
+  const response = await fetch('/projects/api/' + action, {
+    method, headers: data ? {'Content-Type':'application/json'} : {},
+    body: data ? JSON.stringify(data) : undefined
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || 'Request failed');
+  return result;
 }
+const signOut = document.getElementById('sign-out');
+async function sessionActive() {
+  const result = await adminRequest('auth','GET');
+  signOut.hidden = !result.authenticated;
+  return result.authenticated;
+}
+signOut.onclick = async () => {
+  try { await adminRequest('auth','DELETE'); signOut.hidden = true; }
+  catch (error) { alert(error.message); }
+};
+sessionActive().catch(() => {});
 function loadProjects() { return api('projects'); }
-function addProject(data) { return api('add', {...data, password}); }
-function updateProject(id, data) { return api('edit', {...data, id, password}); }
-function deleteProject(id) { return api('delete', {id, password}); }
-// ── DOM refs ─────────────────────────────────────────
-
+function addProject(data) { return adminRequest('projects','POST',data); }
+function updateProject(id,data) { return adminRequest('projects','PATCH',{...data,id}); }
+function deleteProject(id) { return adminRequest('projects','DELETE',{id}); }
 const list = document.getElementById("project-list");
 const emptyState = document.getElementById("empty-state");
 const loadingState = document.getElementById("loading-state");
@@ -42,7 +54,8 @@ const pwdMessage = document.getElementById("pwd-message");
 
 // ── Password modal helper ────────────────────────────
 
-function askPassword(message) {
+async function askPassword(message) {
+  if (await sessionActive()) return true;
   return new Promise((resolve) => {
     pwdMessage.textContent = message || "Enter password to continue:";
     pwdInput.value = "";
@@ -61,11 +74,14 @@ function askPassword(message) {
 
     async function onConfirm() {
       const pwd = pwdInput.value;
-      const valid = await verifyDeletePassword(pwd);
-      if (valid) {
+      try {
+        await adminRequest('auth','POST',{password:pwd});
+        pwdInput.value = '';
+        signOut.hidden = false;
         cleanup();
         resolve(true);
-      } else {
+      } catch (error) {
+        pwdError.textContent = error.message;
         pwdError.style.display = "block";
         pwdInput.classList.remove("pwd-shake");
         void pwdInput.offsetWidth; // force reflow for re-trigger
@@ -294,6 +310,7 @@ list.addEventListener("click", async (e) => {
     e.stopPropagation();
     const ok = await askPassword("Enter password to delete this project:");
     if (!ok) return;
+    if (!window.confirm('Delete this project?')) return;
     await deleteProject(Number(id));
     await render();
   }

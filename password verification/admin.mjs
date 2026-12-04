@@ -1,0 +1,74 @@
+import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
+import { queryDatabase } from '../server/database.mjs';
+
+const sql = (query, params) => queryDatabase(process.env.PROJECTS_DATABASE_URL, query, params);
+const hash = value => createHash('sha256').update(value).digest();
+const cookieName = 'projects_session_v2';
+const fail = (status, message) => Object.assign(new Error(message), {status});
+
+export async function admin(req, res, action, local = false) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const reply = (status, body) => {
+    res.statusCode = status;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(body));
+  };
+  try {
+    const origin = local ? 'http://127.0.0.1:4173' : 'https://vishant.me';
+    if (req.method !== 'GET' && req.headers.origin !== origin) throw fail(403,'Invalid origin');
+    const token = (req.headers.cookie || '').match(/(?:^|;\s*)projects_session_v2=([a-f0-9-]{72})(?:;|$)/)?.[1];
+    const digest = token && hash('session-v2:' + token).toString('hex');
+    const cookie = (value, age) => res.setHeader('Set-Cookie', cookieName + '=' + value +
+      '; Path=/projects; HttpOnly; SameSite=Strict; Max-Age=' + age + (local ? '' : '; Secure'));
+    const data = req.body || {};
+    if (['POST','PATCH'].includes(req.method) && req.headers['content-type']?.split(';')[0] !== 'application/json') throw fail(415,'Expected JSON');
+    if (Buffer.byteLength(JSON.stringify(data)) > 16384) throw fail(413,'Request too large');
+    if (action === 'auth' && req.method === 'POST') {
+      const verifier = process.env.PROJECTS_ADMIN_PASSWORD_HASH;
+      if (!/^[a-f0-9]{64}$/.test(verifier || '')) throw fail(503,'Projects sign-in needs configuration');
+      if (typeof data.password !== 'string' || !data.password.length || data.password.length > 200) throw fail(400,'Invalid password length');
+      const ip = local ? '127.0.0.1' : req.headers['x-vercel-forwarded-for'];
+      if (!isIP(typeof ip === 'string' ? ip : '')) throw fail(503,'Client address unavailable');
+      const matched = timingSafeEqual(hash('connect-admin-v2:' + data.password), Buffer.from(verifier,'hex'));
+      const fresh = randomUUID() + randomUUID();
+      const [row] = await sql('SELECT public.project_admin_login($1::inet,$2,$3) AS status',
+        [ip, matched, hash('session-v2:' + fresh).toString('hex')]);
+      const status = Number(row.status);
+      if (status !== 200) throw fail(status,status === 429 ? 'Too many attempts. Try again in 15 minutes.' : 'Incorrect password');
+      cookie(fresh,86400);
+      return reply(200,{authenticated:true});
+    }
+    if (action === 'auth' && req.method === 'DELETE') {
+      if (digest) await sql('DELETE FROM public.project_admin_sessions WHERE token_hash=$1',[digest]);
+      cookie('',0);
+      return reply(200,{authenticated:false});
+    }
+    const authenticated = !!digest && (await sql('SELECT 1 FROM public.project_admin_sessions WHERE token_hash=$1 AND expires_at>now()',[digest])).length > 0;
+    if (action === 'auth' && req.method === 'GET') return reply(200,{authenticated});
+    if (action !== 'projects' || !['POST','PATCH','DELETE'].includes(req.method)) throw fail(405,'Unsupported request');
+    if (!authenticated) throw fail(401,'Sign in to manage projects');
+    if (req.method !== 'POST' && (!Number.isSafeInteger(Number(data.id)) || Number(data.id)<=0)) throw fail(400,'Invalid project ID');
+    let rows;
+    if (req.method === 'DELETE') {
+      rows = await sql('DELETE FROM public.projects WHERE id=$1 RETURNING id',[data.id]);
+    } else {
+      const fields = ['type','name','localUrl','deployedUrl','projectPath','startCmd','driveLink'].map(key => data[key] ?? '');
+      if (fields.some(v => typeof v !== 'string' || v.length > 2048) || !data.name?.trim() || !['local','deployed'].includes(data.type)) throw fail(400,'Invalid project fields');
+      for (const key of ['localUrl','deployedUrl','driveLink']) {
+        if (!data[key]) continue;
+        let url;
+        try { url = new URL(data[key]); } catch { throw fail(400,'Invalid project URL'); }
+        const loopback = key === 'localUrl' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+        if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) throw fail(400,'Invalid project URL');
+      }
+      rows = req.method === 'POST'
+        ? await sql('INSERT INTO public.projects(type,name,local_url,deployed_url,project_path,start_cmd,drive_link) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',fields)
+        : await sql('UPDATE public.projects SET type=$1,name=$2,local_url=$3,deployed_url=$4,project_path=$5,start_cmd=$6,drive_link=$7 WHERE id=$8 RETURNING id',[...fields,data.id]);
+    }
+    if (!rows.length) throw fail(404,'Project not found');
+    reply(200,rows[0]);
+  } catch (error) {
+    reply(error.status || 500,{error:error.status ? error.message : 'Database request failed'});
+  }
+}

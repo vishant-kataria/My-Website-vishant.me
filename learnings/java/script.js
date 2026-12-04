@@ -720,6 +720,10 @@ const weightButtonRow = document.createElement("div");
 weightButtonRow.className = "button-row";
 weightButtonRow.appendChild(addWeightBtn);
 weightButtonRow.appendChild(clearWeightBtn);
+if (!['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  clearBtn.remove();
+  clearWeightBtn.remove();
+}
 weightGroup.appendChild(weightButtonRow);
 
 // Add forms below

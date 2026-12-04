@@ -1,83 +1,24 @@
-import { neon } from 'https://esm.sh/@neondatabase/serverless@0.10.4';
-
-// ── Database ─────────────────────────────────────────
-
-const sql = neon('postgresql://neondb_owner:npg_cIa6wvDeZfA2@ep-lingering-fog-aoadhkns-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require');
-
-async function loadProjects() {
-  try {
-    const rows = await sql`SELECT * FROM projects ORDER BY id ASC`;
-    return rows;
-  } catch (err) {
-    console.error('Failed to load projects:', err);
-    return [];
+async function api(action, data = {}) {
+  const response = await fetch('/api/' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    alert('Database request failed. Check the local server and try again.');
+    throw Error('Database request failed');
   }
+  return response.json();
 }
 
-async function addProject(data) {
-  try {
-    await sql`
-      INSERT INTO projects (type, name, local_url, deployed_url, project_path, start_cmd, drive_link)
-      VALUES (${data.type}, ${data.name}, ${data.localUrl}, ${data.deployedUrl}, ${data.projectPath}, ${data.startCmd}, ${data.driveLink})
-    `;
-  } catch (err) {
-    console.error('Failed to add project:', err);
-  }
+let password = '';
+async function verifyDeletePassword(value) {
+  const rows = await api('verify', {password: value});
+  if (rows.length) password = value;
+  return rows.length > 0;
 }
-
-async function updateProject(id, data) {
-  try {
-    await sql`
-      UPDATE projects
-      SET type = ${data.type}, name = ${data.name}, local_url = ${data.localUrl},
-          deployed_url = ${data.deployedUrl}, project_path = ${data.projectPath}, start_cmd = ${data.startCmd}, drive_link = ${data.driveLink}
-      WHERE id = ${id}
-    `;
-  } catch (err) {
-    console.error('Failed to update project:', err);
-  }
-}
-
-async function deleteProject(id) {
-  try {
-    await sql`DELETE FROM projects WHERE id = ${id}`;
-  } catch (err) {
-    console.error('Failed to delete project:', err);
-  }
-}
-
-// ── Settings / Password ─────────────────────────────
-
-async function initSettings() {
-  try {
-    await sql`
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      )
-    `;
-    // Insert the delete password if it doesn't already exist
-    await sql`
-      INSERT INTO settings (key, value)
-      VALUES ('delete_password', 'Jaat@2007')
-      ON CONFLICT (key) DO NOTHING
-    `;
-  } catch (err) {
-    console.error('Failed to init settings:', err);
-  }
-}
-
-async function verifyDeletePassword(pwd) {
-  try {
-    const rows = await sql`SELECT value FROM settings WHERE key = 'delete_password'`;
-    if (rows.length === 0) return false;
-    return rows[0].value === pwd;
-  } catch (err) {
-    console.error('Failed to verify password:', err);
-    return false;
-  }
-}
-
+function loadProjects() { return api('projects'); }
+function addProject(data) { return api('add', {...data, password}); }
+function updateProject(id, data) { return api('edit', {...data, id, password}); }
+function deleteProject(id) { return api('delete', {id, password}); }
 // ── DOM refs ─────────────────────────────────────────
 
 const list = document.getElementById("project-list");
@@ -346,7 +287,7 @@ list.addEventListener("click", async (e) => {
     e.stopPropagation();
     const projects = await loadProjects();
     const project = projects.find((p) => String(p.id) === id);
-    if (project) openModal(project);
+    if (project && await askPassword("Enter password to edit this project:")) openModal(project);
   }
 
   if (e.target.classList.contains("delete-btn")) {
@@ -390,5 +331,4 @@ themeToggle.addEventListener("click", () => {
 // ── Init ─────────────────────────────────────────────
 
 applyTheme(getPreferredTheme());
-initSettings();   // ensure password row exists in DB
 render();

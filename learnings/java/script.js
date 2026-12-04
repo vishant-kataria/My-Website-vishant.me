@@ -1,9 +1,13 @@
-// script.js
-
-// --- Neon Database Configuration ---
-const NEON_URL = "https://ep-twilight-silence-aoldtn59-pooler.c-2.ap-southeast-1.aws.neon.tech/sql";
-const NEON_CONN = "postgresql://neondb_owner:npg_Efu38ChnpPbm@ep-twilight-silence-aoldtn59-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
-
+async function api(action, data = {}) {
+  const response = await fetch('/api/' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    alert('Database request failed. Check the local server and try again.');
+    throw Error('Database request failed');
+  }
+  return response.json();
+}
 // --- Chart.js Loader ---
 function ensureChartJsLoaded(callback) {
   if (window.Chart) {
@@ -105,38 +109,9 @@ function buildEntryMapAndFill() {
   });
 }
 
-// --- Initialize Neon DB ---
-async function initNeonDb() {
-  try {
-    await fetch(NEON_URL, {
-      method: "POST",
-      headers: {
-        "Neon-Connection-String": NEON_CONN
-      },
-      body: JSON.stringify({
-        query: "CREATE TABLE IF NOT EXISTS daycount_entries (date DATE PRIMARY KEY, drinks JSONB NOT NULL DEFAULT '[]', weights JSONB NOT NULL DEFAULT '[]')"
-      })
-    });
-  } catch (e) {
-    console.error("Error initializing DB:", e);
-  }
-}
-
-// --- Load entries from Neon ---
 async function loadEntries() {
-  try {
-    const res = await fetch(NEON_URL, {
-      method: "POST",
-      headers: {
-        "Neon-Connection-String": NEON_CONN
-      },
-      body: JSON.stringify({
-        query: "SELECT * FROM daycount_entries"
-      })
-    });
-    const result = await res.json();
-    if (result && result.rows) {
-      entries = result.rows.map(row => {
+    const rows = await api('days');
+      entries = rows.map(row => {
         const [year, month, day] = row.date.split("-");
         const dateObj = new Date(year, month - 1, day);
         return {
@@ -145,73 +120,15 @@ async function loadEntries() {
           weights: typeof row.weights === "string" ? JSON.parse(row.weights) : row.weights
         };
       });
-    } else {
-      entries = [];
-    }
     buildEntryMapAndFill();
     renderList();
-  } catch (err) {
-    console.error("Error loading from Neon:", err);
-    entries = [];
-    buildEntryMapAndFill();
-    renderList();
-  }
 }
-
-// Helper to convert "25 May 2026" to "2026-05-25" for SQL
-function toSqlDate(dateStr) {
-  const d = new Date(dateStr);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+async function saveDay(date, field, value, clear = false) {
+  const day = new Date(date);
+  const iso = [day.getFullYear(), String(day.getMonth()+1).padStart(2,'0'), String(day.getDate()).padStart(2,'0')].join('-');
+  await api('day', {date: iso, field, value, clear});
 }
-
-// --- Save entries to Neon ---
-async function saveEntries() {
-  try {
-    const filledEntries = entries.filter(e => (e.drinks && e.drinks.length > 0) || (e.weights && e.weights.length > 0));
-    const emptyEntries = entries.filter(e => (!e.drinks || e.drinks.length === 0) && (!e.weights || e.weights.length === 0));
-    
-    if (filledEntries.length > 0) {
-      // Create multiple row VALUES string
-      const values = filledEntries.map(e => {
-        const sqlDate = toSqlDate(e.date);
-        const drinks = JSON.stringify(e.drinks || []).replace(/'/g, "''");
-        const weights = JSON.stringify(e.weights || []).replace(/'/g, "''");
-        return `('${sqlDate}', '${drinks}', '${weights}')`;
-      }).join(", ");
-      
-      await fetch(NEON_URL, {
-        method: "POST",
-        headers: {
-          "Neon-Connection-String": NEON_CONN
-        },
-        body: JSON.stringify({
-          query: `INSERT INTO daycount_entries (date, drinks, weights) VALUES ${values} ON CONFLICT (date) DO UPDATE SET drinks = EXCLUDED.drinks, weights = EXCLUDED.weights`
-        })
-      });
-    }
-    
-    if (emptyEntries.length > 0) {
-      const emptyDates = emptyEntries.map(e => `'${toSqlDate(e.date)}'`).join(",");
-      await fetch(NEON_URL, {
-        method: "POST",
-        headers: {
-          "Neon-Connection-String": NEON_CONN
-        },
-        body: JSON.stringify({
-          query: `DELETE FROM daycount_entries WHERE date IN (${emptyDates})`
-        })
-      });
-    }
-  } catch (err) {
-    console.error("Error saving to Neon:", err);
-  }
-}
-
-// Initialize and Load entries on page load
-initNeonDb().then(() => loadEntries());
+loadEntries();
 
 const olList = document.querySelector("ol");
 function renderList() {
@@ -842,7 +759,7 @@ addForm.onsubmit = async function (e) {
       entries.push(entry);
       entries.sort((a, b) => new Date(a.date) - new Date(b.date));
     }
-    await saveEntries();
+    await saveDay(dateStr, 'drinks', drink);
     renderList();
     addForm.style.display = "none";
     document.getElementById("water-input").value = "";
@@ -870,7 +787,7 @@ addWeightForm.onsubmit = async function (e) {
       entries.push(entry);
       entries.sort((a, b) => new Date(a.date) - new Date(b.date));
     }
-    await saveEntries();
+    await saveDay(dateStr, 'weights', weight);
     renderList();
     addWeightForm.style.display = "none";
     document.getElementById("add-weight-input").value = "";
@@ -891,7 +808,7 @@ clearForm.onsubmit = async function (e) {
     let entry = entries.find((e) => e.date === dateStr);
     if (entry) {
       entry.drinks = [];
-      await saveEntries();
+      await saveDay(dateStr, 'drinks', null, true);
       renderList();
     }
     clearForm.style.display = "none";
@@ -912,7 +829,7 @@ clearWeightForm.onsubmit = async function (e) {
     let entry = entries.find((e) => e.date === dateStr);
     if (entry && entry.weights) {
       entry.weights = [];
-      await saveEntries();
+      await saveDay(dateStr, 'weights', null, true);
       renderList();
     }
     clearWeightForm.style.display = "none";

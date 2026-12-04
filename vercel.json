@@ -4,7 +4,8 @@
   "crons": [{ "path": "/projects/api/cleanup", "schedule": "15 3 * * *" }],
   "redirects": [
     { "source": "/project", "destination": "/projects/", "permanent": false },
-    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false }
+    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false },
+    { "source": "/link-tree/", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false }
   ],
   "rewrites": [
     { "source": "/projects/api/cleanup", "destination": "/api/project-cleanup" },

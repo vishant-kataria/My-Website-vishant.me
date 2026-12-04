@@ -1,6 +1,9 @@
 {
   "buildCommand": "node build-site.mjs",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/:action", "destination": "/api/website?action=:action" }
   ]

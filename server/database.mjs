@@ -16,8 +16,23 @@ export async function api(path, data) {
     ? process.env.DATABASE_URL : process.env.PROJECTS_DATABASE_URL;
   const sql = (query, params) => queryDatabase(databaseUrl, query, params);
   switch (path) {
-    case '/api/projects': return sql('SELECT * FROM projects ORDER BY id');
-    case '/api/project': return sql('SELECT * FROM projects WHERE id=$1', [data.id]);
+    case '/api/projects':
+    case '/api/project': {
+      const single = path === '/api/project';
+      const rows = await sql(
+        'SELECT id, name, type, deployed_url FROM public.projects ' +
+        (single ? 'WHERE id=$1' : 'ORDER BY id'), single ? [data.id] : []);
+      return rows.map(({ id, name, type, deployed_url }) => {
+        let link = null;
+        if (type === 'deployed' && deployed_url) {
+          try {
+            const url = new URL(deployed_url);
+            if (url.protocol === 'https:' && !url.username && !url.password) link = url.href;
+          } catch { /* Ignore malformed legacy links. */ }
+        }
+        return { id, name, type, deployed_url: link };
+      });
+    }
     case '/api/contact': return sql('INSERT INTO contact_messages(first_name,last_name,phone_number,favorite_decade,country,food,pets,message) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [data.FirstName,data.lastName,data['Phone Number'],Number(data['Favorite Decade']) || 0,data.country,data.food,JSON.stringify(data.pets),data.message]);
     case '/api/days': return sql('SELECT date::text, drinks, weights FROM daycount_entries ORDER BY date');
     case '/api/day': {

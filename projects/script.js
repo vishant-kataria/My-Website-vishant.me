@@ -292,9 +292,12 @@ list.addEventListener("click", async (e) => {
 
   if (e.target.classList.contains("edit-btn")) {
     e.stopPropagation();
-    const projects = await loadProjects();
-    const project = projects.find((p) => String(p.id) === id);
-    if (project && await askPassword("Enter password to edit this project:")) openModal(project);
+    if (!await askPassword("Enter password to edit this project:")) return;
+    try {
+      openModal(await adminRequest('project','POST',{id:Number(id)}));
+    } catch (error) {
+      alert(error.message);
+    }
   }
 
   if (e.target.classList.contains("delete-btn")) {

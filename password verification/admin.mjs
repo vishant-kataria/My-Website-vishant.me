@@ -46,6 +46,15 @@ export async function admin(req, res, action, local = false) {
     }
     const authenticated = !!digest && (await sql('SELECT 1 FROM public.project_admin_sessions WHERE token_hash=$1 AND expires_at>now()',[digest])).length > 0;
     if (action === 'auth' && req.method === 'GET') return reply(200,{authenticated});
+    if (action === 'project' && req.method === 'POST') {
+      if (!authenticated) throw fail(401,'Sign in to view private project details');
+      if (!Number.isSafeInteger(data.id) || data.id <= 0) throw fail(400,'Invalid project ID');
+      const [project] = await sql(
+        'SELECT id,name,type,deployed_url,local_url,project_path,start_cmd,drive_link FROM public.projects WHERE id=$1',
+        [data.id]);
+      if (!project) throw fail(404,'Project not found');
+      return reply(200,project);
+    }
     if (action !== 'projects' || !['POST','PATCH','DELETE'].includes(req.method)) throw fail(405,'Unsupported request');
     if (!authenticated) throw fail(401,'Sign in to manage projects');
     if (req.method !== 'POST' && (!Number.isSafeInteger(Number(data.id)) || Number(data.id)<=0)) throw fail(400,'Invalid project ID');

@@ -18,14 +18,25 @@ async function init() {
     return;
   }
 
-  const project = await loadProject(Number(id));
+  let project = await loadProject(Number(id));
   
   if (!project) {
     document.getElementById('loading').textContent = 'Error: Project not found.';
     return;
   }
 
-  document.getElementById('loading').style.display = 'none';
+  const loading = document.getElementById('loading');
+  try {
+    const response = await fetch('/projects/api/project', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: Number(id) })
+    });
+    if (response.ok) project = await response.json();
+    else if (response.status !== 401) throw Error();
+    loading.textContent = response.ok ? '' : 'Local setup links are private. Administrators can sign in from the Projects page.';
+  } catch {
+    loading.textContent = 'Could not load private setup links.';
+  }
   document.getElementById('content').style.display = 'block';
 
   document.getElementById('proj-name').textContent = project.name;

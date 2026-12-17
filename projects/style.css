@@ -295,6 +295,8 @@ main {
 }
 
 .modal {
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--surface);
   border-radius: 10px;
   width: 90%;
@@ -302,6 +304,12 @@ main {
   padding: 24px;
   box-shadow: 0 4px 24px var(--shadow);
 }
+#save-status:not(:empty), #project-status:not(:empty) {
+  margin: 1rem 0;
+  color: var(--text);
+  font-size: .9rem;
+}
+button:disabled { cursor: wait; opacity: .7; }
 
 .modal-header {
   display: flex;

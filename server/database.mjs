@@ -1,3 +1,5 @@
+import { projectLink } from '../projects/links.mjs';
+
 export async function queryDatabase(databaseUrl, query, params = []) {
   if (!databaseUrl) throw Error('Missing database configuration');
   const host = new URL(databaseUrl).hostname;
@@ -23,13 +25,7 @@ export async function api(path, data) {
         'SELECT id, name, type, deployed_url FROM public.projects ' +
         (single ? 'WHERE id=$1' : 'ORDER BY id'), single ? [data.id] : []);
       return rows.map(({ id, name, type, deployed_url }) => {
-        let link = null;
-        if (type === 'deployed' && deployed_url) {
-          try {
-            const url = new URL(deployed_url);
-            if (url.protocol === 'https:' && !url.username && !url.password) link = url.href;
-          } catch { /* Ignore malformed legacy links. */ }
-        }
+        const link = type === 'deployed' ? projectLink(deployed_url) : null;
         return { id, name, type, deployed_url: link };
       });
     }

@@ -2,6 +2,55 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api } from './database.mjs';
 import { admin } from '../password verification/admin.mjs';
+import { projectLink } from '../projects/links.mjs';
+
+test('local and public destinations are distinct and do not accept credentials', () => {
+  assert.equal(projectLink('http://localhost:3000',true),'http://localhost:3000/');
+  assert.equal(projectLink('https://[::1]/',true),'https://[::1]/');
+  assert.equal(projectLink('https://example.org',true),null);
+  assert.equal(projectLink('https://127.0.0.1'),null);
+  assert.equal(projectLink('https://name:pass@localhost',true),null);
+  assert.equal(projectLink('http://example.org'),null);
+});
+
+test('expired sessions, invalid links and stale changes cannot modify projects', async t => {
+  process.env.PROJECTS_DATABASE_URL = 'https://test.neon.tech';
+  const revision = 'b'.repeat(32);
+  const row = {id:1,type:'deployed',name:'Demo',deployedUrl:'https://example.org',revision};
+  let active = false;
+  const writes = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const {query,params} = JSON.parse(options.body);
+    let rows;
+    if (query.includes('project_admin_sessions')) {
+      assert.match(query,/expires_at>now\(\)/);
+      rows = active ? [{}] : [];
+    } else {
+      assert.match(query,/WHERE id=\$\d AND md5\(jsonb_build_array/);
+      writes.push(query.split(' ')[0]);
+      rows = params.at(-1) === revision ? [{id:1}] : [];
+    }
+    return {ok:true,json:async()=>({rows})};
+  });
+  async function write(method, body) {
+    const res = {setHeader(){},end(){}};
+    const headers = {origin:'https://vishant.me','content-type':'application/json',
+      cookie:'projects_session_v2='+'a'.repeat(72)};
+    await admin({method,headers,body},res,'projects');
+    return res.statusCode;
+  }
+  assert.equal(await write('PATCH',row),401);
+  active = true;
+  assert.equal(await write('PATCH',{...row,deployedUrl:''}),400);
+  assert.equal(await write('POST',{type:'local',name:'Demo',localUrl:'https://example.org'}),400);
+  assert.equal(await write('DELETE',{id:1}),409);
+  assert.deepEqual(writes,[]);
+  for (const method of ['PATCH','DELETE']) {
+    assert.equal(await write(method,{...row,revision:'c'.repeat(32)}),409);
+    assert.equal(await write(method,row),200);
+  }
+  assert.deepEqual(writes,['UPDATE','UPDATE','DELETE','DELETE']);
+});
 
 test('project details require a valid admin session', async t => {
   process.env.PROJECTS_DATABASE_URL = 'https://test.neon.tech';

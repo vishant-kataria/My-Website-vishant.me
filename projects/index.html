@@ -23,6 +23,7 @@
   </header>
 
   <main>
+    <p id="project-status" role="status"></p>
     <div id="project-list" class="project-list"></div>
 
     <div id="empty-state" class="empty-state" style="display:none;">
@@ -75,6 +76,7 @@
           <input type="url" id="input-deployed" placeholder="https://my-app.vercel.app">
         </div>
 
+        <p id="save-status" role="alert"></p>
         <div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-secondary">Cancel</button>
           <button type="submit" class="btn-primary">Save</button>
@@ -94,7 +96,7 @@
       <div class="pwd-input-wrap">
         <input type="password" id="pwd-input" placeholder="••••••••" autocomplete="off">
       </div>
-      <p id="pwd-error" class="pwd-error" style="display:none;">Wrong password. Try again.</p>
+      <p id="pwd-error" class="pwd-error" role="alert" style="display:none;">Wrong password. Try again.</p>
       <div class="form-actions">
         <button type="button" id="pwd-cancel" class="btn-secondary">Cancel</button>
         <button type="button" id="pwd-confirm" class="btn-primary">Verify</button>

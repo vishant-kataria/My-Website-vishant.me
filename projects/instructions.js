@@ -1,3 +1,5 @@
+import { projectLink } from './links.mjs';
+
 async function api(action, data = {}) {
   const response = await fetch('/api/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
@@ -43,13 +45,11 @@ async function init() {
 
   for (const [id, value] of [['download', project.drive_link], ['launch', project.local_url]]) {
     const link = document.getElementById(id);
-    try {
-      const url = new URL(value);
-      if (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) {
-        link.href = url.href;
-        link.hidden = false;
-      }
-    } catch { /* Projects may omit either link. */ }
+    const href = projectLink(value, id === 'launch');
+    if (href) {
+      link.href = href;
+      link.hidden = false;
+    }
   }
 
 }

@@ -2,20 +2,18 @@ async function api(action, data = {}) {
   const response = await fetch('/api/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
-  if (!response.ok) {
-    alert('Database request failed. Check the local server and try again.');
-    throw Error('Database request failed');
-  }
+  if (!response.ok) throw Error('Could not load projects.');
   return response.json();
 }
 
 async function adminRequest(action, method, data) {
   const response = await fetch('/projects/api/' + action, {
+    signal: AbortSignal.timeout(20000),
     method, headers: data ? {'Content-Type':'application/json'} : {},
     body: data ? JSON.stringify(data) : undefined
   });
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || 'Request failed');
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw Object.assign(new Error(result?.error || 'Could not confirm the request.'), {status:response.status});
   return result;
 }
 async function sessionActive() {
@@ -24,13 +22,16 @@ async function sessionActive() {
 function loadProjects() { return api('projects'); }
 function addProject(data) { return adminRequest('projects','POST',data); }
 function updateProject(id,data) { return adminRequest('projects','PATCH',{...data,id}); }
-function deleteProject(id) { return adminRequest('projects','DELETE',{id}); }
+function deleteProject(id,revision) { return adminRequest('projects','DELETE',{id,revision}); }
 const list = document.getElementById("project-list");
 const emptyState = document.getElementById("empty-state");
 const loadingState = document.getElementById("loading-state");
 const modalOverlay = document.getElementById("modal-overlay");
 const modalTitle = document.getElementById("modal-title");
 const form = document.getElementById("project-form");
+const saveButton = form.querySelector('[type=submit]');
+const saveStatus = document.getElementById('save-status');
+const projectStatus = document.getElementById('project-status');
 const addBtn = document.getElementById("add-btn");
 const cancelBtn = document.getElementById("cancel-btn");
 const modalCloseBtn = document.getElementById("modal-close");
@@ -46,8 +47,15 @@ const pwdMessage = document.getElementById("pwd-message");
 
 // ── Password modal helper ────────────────────────────
 
-async function askPassword(message) {
-  if (await sessionActive()) return true;
+async function askPassword(message, expired = false) {
+  if (!expired) {
+    try {
+      if (await sessionActive()) return true;
+    } catch {
+      projectStatus.textContent = 'Could not check your session. Please try again.';
+      return false;
+    }
+  }
   return new Promise((resolve) => {
     pwdMessage.textContent = message || "Enter password to continue:";
     pwdInput.value = "";
@@ -57,6 +65,7 @@ async function askPassword(message) {
     setTimeout(() => pwdInput.focus(), 50);
 
     function cleanup() {
+      pwdInput.value = '';
       pwdOverlay.style.display = "none";
       pwdConfirm.removeEventListener("click", onConfirm);
       pwdCancel.removeEventListener("click", onCancel);
@@ -65,6 +74,8 @@ async function askPassword(message) {
     }
 
     async function onConfirm() {
+      if (pwdConfirm.disabled) return;
+      pwdConfirm.disabled = true;
       const pwd = pwdInput.value;
       try {
         await adminRequest('auth','POST',{password:pwd});
@@ -79,17 +90,18 @@ async function askPassword(message) {
         pwdInput.classList.add("pwd-shake");
         pwdInput.value = "";
         pwdInput.focus();
-      }
+      } finally { pwdConfirm.disabled = false; }
     }
 
     function onCancel() {
+      if (pwdConfirm.disabled) return;
       cleanup();
       resolve(false);
     }
 
     function onKeydown(e) {
       if (e.key === "Enter") { e.preventDefault(); onConfirm(); }
-      if (e.key === "Escape") { e.preventDefault(); onCancel(); }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); }
     }
 
     pwdConfirm.addEventListener("click", onConfirm);
@@ -112,11 +124,16 @@ const localFields = document.getElementById("local-fields");
 const deployedFields = document.getElementById("deployed-fields");
 
 let editingId = null;
+let editingRevision = null;
+let saving = false;
 
 // ── Type toggle ──────────────────────────────────────
 
 function setFormType(type) {
   inputType.value = type;
+  inputDeployed.required = type === 'deployed';
+  inputDeployed.disabled = type !== 'deployed';
+  inputLocal.disabled = inputDrive.disabled = type !== 'local';
   typeToggle.querySelectorAll(".type-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.type === type);
   });
@@ -137,7 +154,14 @@ typeToggle.addEventListener("click", (e) => {
 // ── Render ───────────────────────────────────────────
 
 async function render() {
-  const projects = await loadProjects();
+  let projects;
+  try {
+    projects = await loadProjects();
+  } catch {
+    loadingState.style.display = 'none';
+    projectStatus.textContent += ' Could not load the project list. Refresh to try again.';
+    return;
+  }
   list.innerHTML = "";
   loadingState.style.display = "none";
 
@@ -202,6 +226,8 @@ function copyToClipboard(text, btnEl) {
 // ── Modal helpers ────────────────────────────────────
 
 function openModal(project) {
+  saveStatus.textContent = '';
+  editingRevision = project?.revision;
   if (project) {
     editingId = project.id;
     modalTitle.textContent = "Edit Project";
@@ -223,6 +249,7 @@ function openModal(project) {
 }
 
 function closeModal() {
+  if (saving) return;
   modalOverlay.style.display = "none";
   form.reset();
   editingId = null;
@@ -243,11 +270,12 @@ modalOverlay.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modalOverlay.style.display === "flex") closeModal();
+  if (e.key === "Escape" && pwdOverlay.style.display !== 'flex' && modalOverlay.style.display === "flex") closeModal();
 });
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (saving) return;
   const type = inputType.value;
 
   const data = {
@@ -269,13 +297,39 @@ form.addEventListener("submit", async (e) => {
     data.deployedUrl = inputDeployed.value.trim();
   }
 
-  if (editingId) {
-    await updateProject(editingId, data);
-  } else {
-    await addProject(data);
+  if (!data.name) {
+    saveStatus.textContent = 'Enter a project name.';
+    return;
   }
-
+  const write = () => editingId
+    ? updateProject(editingId, {...data,revision:editingRevision})
+    : addProject(data);
+  saving = true;
+  modalOverlay.inert = true;
+  saveButton.disabled = true;
+  saveStatus.textContent = 'Saving…';
+  try {
+    try {
+      await write();
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      if (!await askPassword('Your session expired. Sign in to save your changes.', true)) {
+        saveStatus.textContent = 'Not saved. Your changes are still here.';
+        return;
+      }
+      await write();
+    }
+  } catch (error) {
+    saveStatus.textContent = error.status && error.status < 500
+      ? error.message : 'Could not confirm the save. Your draft is here. Check the project list in another tab before retrying.';
+    return;
+  } finally {
+    saving = false;
+    modalOverlay.inert = false;
+    saveButton.disabled = false;
+  }
   closeModal();
+  projectStatus.textContent = 'Project saved.';
   await render();
 });
 
@@ -304,10 +358,15 @@ list.addEventListener("click", async (e) => {
     e.stopPropagation();
     const ok = await askPassword("Enter password to delete this project:");
     if (!ok) return;
-    const name = e.target.closest('.project-row').querySelector('.row-name').textContent;
-    if (!window.confirm(`Are you sure you want to delete “${name}”?`)) return;
-    await deleteProject(Number(id));
-    await render();
+    try {
+      const project = await adminRequest('project','POST',{id:Number(id)});
+      if (!window.confirm(`Are you sure you want to delete “${project.name}”?`)) return;
+      await deleteProject(Number(id),project.revision);
+      projectStatus.textContent = 'Project deleted.';
+      await render();
+    } catch (error) {
+      projectStatus.textContent = error.status === 401 ? 'Session expired. Sign in and try again.' : error.message;
+    }
   }
 });
 

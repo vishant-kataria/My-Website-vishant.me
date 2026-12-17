@@ -2,6 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { verifyPassword } from './verifier.mjs';
 import { isIP } from 'node:net';
 import { queryDatabase } from '../server/database.mjs';
+import { projectLink } from '../projects/links.mjs';
+
+// Compare only editable columns, atomically with the write. No extra grants needed.
+const revision = 'md5(jsonb_build_array(type,name,local_url,deployed_url,project_path,start_cmd,drive_link)::text)';
 
 const sql = (query, params) => queryDatabase(process.env.PROJECTS_DATABASE_URL, query, params);
 const hash = value => createHash('sha256').update(value).digest();
@@ -50,32 +54,38 @@ export async function admin(req, res, action, local = false) {
       if (!authenticated) throw fail(401,'Sign in to view private project details');
       if (!Number.isSafeInteger(data.id) || data.id <= 0) throw fail(400,'Invalid project ID');
       const [project] = await sql(
-        'SELECT id,name,type,deployed_url,local_url,project_path,start_cmd,drive_link FROM public.projects WHERE id=$1',
+        `SELECT id,name,type,deployed_url,local_url,project_path,start_cmd,drive_link,${revision} AS revision FROM public.projects WHERE id=$1`,
         [data.id]);
       if (!project) throw fail(404,'Project not found');
       return reply(200,project);
     }
     if (action !== 'projects' || !['POST','PATCH','DELETE'].includes(req.method)) throw fail(405,'Unsupported request');
     if (!authenticated) throw fail(401,'Sign in to manage projects');
-    if (req.method !== 'POST' && (!Number.isSafeInteger(Number(data.id)) || Number(data.id)<=0)) throw fail(400,'Invalid project ID');
+    if (req.method !== 'POST') {
+      if (!Number.isSafeInteger(data.id) || data.id <= 0) throw fail(400,'Invalid project ID');
+      if (typeof data.revision !== 'string' || !/^[0-9a-f]{32}$/.test(data.revision))
+        throw fail(409,'Refresh the project list and open the project again.');
+    }
     let rows;
     if (req.method === 'DELETE') {
-      rows = await sql('DELETE FROM public.projects WHERE id=$1 RETURNING id',[data.id]);
+      rows = await sql(`DELETE FROM public.projects WHERE id=$1 AND ${revision}=$2 RETURNING id`,[data.id,data.revision]);
     } else {
       const fields = ['type','name','localUrl','deployedUrl','projectPath','startCmd','driveLink'].map(key => data[key] ?? '');
       if (fields.some(v => typeof v !== 'string' || v.length > 2048) || !data.name?.trim() || !['local','deployed'].includes(data.type)) throw fail(400,'Invalid project fields');
-      for (const key of ['localUrl','deployedUrl','driveLink']) {
-        if (!data[key]) continue;
-        let url;
-        try { url = new URL(data[key]); } catch { throw fail(400,'Invalid project URL'); }
-        const loopback = key === 'localUrl' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
-        if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) throw fail(400,'Invalid project URL');
-      }
+      fields[1] = fields[1].trim();
+      if (data.type === 'deployed' && !projectLink(data.deployedUrl))
+        throw fail(400,'Enter a public HTTPS project link without a username or password.');
+      if (data.localUrl && !projectLink(data.localUrl,true))
+        throw fail(400,'Local links must use localhost, 127.0.0.1 or [::1].');
+      if (data.driveLink && !projectLink(data.driveLink))
+        throw fail(400,'Enter an HTTPS download link without a username or password.');
+      if (data.type === 'local' ? data.deployedUrl : data.localUrl || data.driveLink || data.projectPath || data.startCmd)
+        throw fail(400,'Remove fields that do not match the project type.');
       rows = req.method === 'POST'
         ? await sql('INSERT INTO public.projects(type,name,local_url,deployed_url,project_path,start_cmd,drive_link) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',fields)
-        : await sql('UPDATE public.projects SET type=$1,name=$2,local_url=$3,deployed_url=$4,project_path=$5,start_cmd=$6,drive_link=$7 WHERE id=$8 RETURNING id',[...fields,data.id]);
+        : await sql(`UPDATE public.projects SET type=$1,name=$2,local_url=$3,deployed_url=$4,project_path=$5,start_cmd=$6,drive_link=$7 WHERE id=$8 AND ${revision}=$9 RETURNING id`,[...fields,data.id,data.revision]);
     }
-    if (!rows.length) throw fail(404,'Project not found');
+    if (!rows.length) throw fail(409,'This project changed or was removed. Reopen it before making changes.');
     reply(200,rows[0]);
   } catch (error) {
     reply(error.status || 500,{error:error.status ? error.message : 'Database request failed'});

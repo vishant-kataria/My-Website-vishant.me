@@ -12,8 +12,9 @@ export async function queryDatabase(databaseUrl, query, params = []) {
 }
 
 export async function api(path, data) {
-  const databaseUrl = ['/api/contact','/api/day','/api/days'].includes(path)
-    ? process.env.DATABASE_URL : process.env.PROJECTS_DATABASE_URL;
+  const databaseUrl = path === '/api/contact' ? process.env.CONTACT_DATABASE_URL
+    : path === '/api/day' || path === '/api/days' ? process.env.DATABASE_URL
+    : process.env.PROJECTS_READ_DATABASE_URL;
   const sql = (query, params) => queryDatabase(databaseUrl, query, params);
   switch (path) {
     case '/api/projects':
@@ -39,7 +40,8 @@ export async function api(path, data) {
       const column = { drinks: 'drinks', weights: 'weights' }[data.field];
       if (!['drinks','weights'].includes(column)) throw Error('Invalid field');
       if (data.clear) return sql(`UPDATE daycount_entries SET ${column}='[]'::jsonb WHERE date=$1`, [data.date]);
-      return sql(`INSERT INTO daycount_entries(date,${column}) VALUES($1,$2::jsonb) ON CONFLICT(date) DO UPDATE SET ${column}=daycount_entries.${column} || excluded.${column}`, [data.date,JSON.stringify([data.value])]);
+      await sql('SELECT public.site_append_day($1::date,$2::text,$3::text)', [data.date,column,data.value]);
+      return [];
     }
     default: throw Error('Unknown operation');
   }

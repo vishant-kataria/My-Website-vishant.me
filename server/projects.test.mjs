@@ -5,11 +5,14 @@ import { admin } from '../password verification/admin.mjs';
 
 test('project details require a valid admin session', async t => {
   process.env.PROJECTS_DATABASE_URL = 'https://test.neon.tech';
+  process.env.PROJECTS_READ_DATABASE_URL = 'https://reader.neon.tech';
   const row = { id:1, name:'Example', type:'local', deployed_url:'https://example.org/',
     project_path:'private', start_cmd:'private', drive_link:'private', local_url:'private' };
   let active = false;
   t.mock.method(globalThis, 'fetch', async (_, options) => {
     const {query, params} = JSON.parse(options.body);
+    assert.equal(options.headers['Neon-Connection-String'], query.startsWith('SELECT id, name, type, deployed_url FROM')
+      ? process.env.PROJECTS_READ_DATABASE_URL : process.env.PROJECTS_DATABASE_URL);
     const rows = query.includes('project_admin_sessions') ? (active ? [{}] : [])
       : params[0] === 2 ? [] : [row];
     return {ok:true, json:async () => ({rows})};

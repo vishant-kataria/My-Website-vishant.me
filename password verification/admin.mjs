@@ -1,4 +1,5 @@
-import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { verifyPassword } from './verifier.mjs';
 import { isIP } from 'node:net';
 import { queryDatabase } from '../server/database.mjs';
 
@@ -25,12 +26,11 @@ export async function admin(req, res, action, local = false) {
     if (['POST','PATCH'].includes(req.method) && req.headers['content-type']?.split(';')[0] !== 'application/json') throw fail(415,'Expected JSON');
     if (Buffer.byteLength(JSON.stringify(data)) > 16384) throw fail(413,'Request too large');
     if (action === 'auth' && req.method === 'POST') {
-      const verifier = process.env.PROJECTS_ADMIN_PASSWORD_HASH;
-      if (!/^[a-f0-9]{64}$/.test(verifier || '')) throw fail(503,'Projects sign-in needs configuration');
       if (typeof data.password !== 'string' || !data.password.length || data.password.length > 200) throw fail(400,'Invalid password length');
       const ip = local ? '127.0.0.1' : req.headers['x-vercel-forwarded-for'];
       if (!isIP(typeof ip === 'string' ? ip : '')) throw fail(503,'Client address unavailable');
-      const matched = timingSafeEqual(hash('connect-admin-v2:' + data.password), Buffer.from(verifier,'hex'));
+      const matched = await verifyPassword(data.password, process.env.PROJECTS_ADMIN_SCRYPT);
+      if (matched === null) throw fail(503,'Projects sign-in needs configuration');
       const fresh = randomUUID() + randomUUID();
       const [row] = await sql('SELECT public.project_admin_login($1::inet,$2,$3) AS status',
         [ip, matched, hash('session-v2:' + fresh).toString('hex')]);

@@ -24,6 +24,23 @@ fieldset {
   padding: 1em;
 }
 
+form {
+  max-width: 32rem;
+  display: grid;
+  gap: 0.75rem;
+}
+form input, textarea, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+}
+textarea { resize: vertical; }
+button, summary { cursor: pointer; }
+button[type="submit"] { background: #b8ccce; color: #222; }
+button:disabled { cursor: wait; }
+#contact-status { min-height: 1.5em; margin: 0; }
+
 /* Add table outline and inner borders */
 table {
   border: 2px solid #b8ccce;

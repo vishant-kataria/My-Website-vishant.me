@@ -12,8 +12,7 @@ export async function queryDatabase(databaseUrl, query, params = []) {
 }
 
 export async function api(path, data) {
-  const databaseUrl = path === '/api/contact' ? process.env.CONTACT_DATABASE_URL
-    : path === '/api/day' || path === '/api/days' ? process.env.DATABASE_URL
+  const databaseUrl = path === '/api/day' || path === '/api/days' ? process.env.DATABASE_URL
     : process.env.PROJECTS_READ_DATABASE_URL;
   const sql = (query, params) => queryDatabase(databaseUrl, query, params);
   switch (path) {
@@ -34,7 +33,6 @@ export async function api(path, data) {
         return { id, name, type, deployed_url: link };
       });
     }
-    case '/api/contact': return sql('INSERT INTO contact_messages(first_name,last_name,phone_number,favorite_decade,country,food,pets,message) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [data.FirstName,data.lastName,data['Phone Number'],Number(data['Favorite Decade']) || 0,data.country,data.food,JSON.stringify(data.pets),data.message]);
     case '/api/days': return sql('SELECT date::text, drinks, weights FROM daycount_entries ORDER BY date');
     case '/api/day': {
       const column = { drinks: 'drinks', weights: 'weights' }[data.field];

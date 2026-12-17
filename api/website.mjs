@@ -1,16 +1,17 @@
 import { api } from '../server/database.mjs';
+import { handleContact } from '../server/contact.mjs';
 
 const publicRoutes = new Map([
   ['projects', '/api/projects'],
   ['project', '/api/project'],
   ['days', '/api/days'],
-  ['day', '/api/day'],
-  ['contact', '/api/contact']
+  ['day', '/api/day']
 ]);
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'POST') return res.status(405).end();
+  if (req.query.action === 'contact') return handleContact(req, res);
   if (req.headers.origin !== 'https://' + req.headers.host ||
       req.headers['content-type'] !== 'application/json') return res.status(403).end();
   const action = req.query.action;

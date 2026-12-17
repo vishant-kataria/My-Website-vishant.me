@@ -23,7 +23,7 @@
     <hr />
     <main>
       <article>
-        <form method="post">
+        <form method="post" action="/api/contact">
           <fieldset>
             <legend>personal details</legend>
             <p>
@@ -32,6 +32,7 @@
                 type="text"
                 id="FirstName"
                 name="FirstName"
+                maxlength="80"
                 placeholder="ex:-vishant"
                 autocomplete="on"
                 required
@@ -43,21 +44,38 @@
                 type="text"
                 id="LastName"
                 name="lastName"
+                maxlength="80"
                 placeholder="ex:-kataria"
                 autocomplete="on"
                 required />
             </p>
             
             <p>
-              <label for="PhoneNumber">Phone Number:-</label>
+              <label for="PhoneNumber">Phone number (optional, 10 digits)</label>
               <input
                 type="tel"
                 id="PhoneNumber"
                 name="Phone Number"
                 placeholder="5555555555"
                 pattern="[0-9]{10}"
-                required />
+                maxlength="10" />
             </p>
+          </fieldset>
+          <fieldset>
+            <legend>Send me a note</legend>
+            <label for="message">Your message (up to 2,000 characters)</label>
+            <textarea name="message" id="message" cols="35" rows="7"
+              maxlength="2000" required placeholder="Type your message here"></textarea>
+          </fieldset>
+          <p>Only your name, phone number if provided, and message will be sent.</p>
+          <button type="submit">Send message</button>
+          <button type="reset">Reset</button>
+          <p id="contact-status" role="status" aria-live="polite"></p>
+        </form>
+        <details>
+          <summary>Practice form controls (answers stay on this page)</summary>
+          <fieldset>
+            <legend>Favourites</legend>
             <p>
               <label for="FavouriteDecade">Favorite Decade:-</label>
               <input
@@ -71,7 +89,7 @@
             </p>
             <p>
               <label for="country">favorite country:-</label>
-              <select name="country" id="country" required>
+              <select name="country" id="country">
                 <option value="" disabled selected>Select your country</option>
                 <optgroup label="asia">
                   <option value="india">india</option>
@@ -163,25 +181,7 @@
               <label for="hamster">hamster</label>
             </p>
           </fieldset>
-          <br /><br />
-          <hr />
-          <fieldset>
-            <legend>Send me a note</legend>
-            <label for="message">Your Message:-</label><br /><br />
-            <textarea
-              name="message"
-              id="message"
-              cols="35"
-              rows="15"
-              placeholder="type your message here"></textarea>
-          </fieldset>
-          <br /><br />
-          <hr />
-
-          <button type="submit">Submit</button>
-          <button type="reset">reset</button>
-          <hr />
-        </form>
+        </details>
       </article>
     </main>
     <footer>
@@ -189,6 +189,6 @@
         <a href="../index.html">Back to Home</a>
       </p>
     </footer>
+    <script src="../java/form-handler.js" defer></script>
   </body>
-  <script src="../java/form-handler.js" defer></script>
 </html>

@@ -9,6 +9,7 @@ const endpoint = new URL(connection);
 if (!endpoint.hostname.endsWith('.neon.tech')) throw Error('Expected a Neon database');
 
 import { api } from './server/database.mjs';
+import { handleContact } from './server/contact.mjs';
 
 import { admin } from './password verification/admin.mjs';
 
@@ -30,14 +31,20 @@ http.createServer(async (req, res) => {
     return admin(req,res,path.slice('/projects/api/'.length),true);
   }
   if (path.startsWith('/api/')) {
-    if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['content-type'] !== 'application/json') return res.writeHead(403).end();
+    if (req.method !== 'POST' || req.headers.origin !== origin) return res.writeHead(403).end();
+    if (path !== '/api/contact' && req.headers['content-type'] !== 'application/json') return res.writeHead(415).end();
     try {
       let body = '';
       for await (const chunk of req) {
         body += chunk.toString('latin1');
         if (body.length > 65536) return res.writeHead(413).end();
       }
-      const result = await api(path, JSON.parse(Buffer.from(body,'latin1').toString('utf8')));
+      const text = Buffer.from(body,'latin1').toString('utf8');
+      if (path === '/api/contact') {
+        req.body = text;
+        return handleContact(req, res, true);
+      }
+      const result = await api(path, JSON.parse(text));
       res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify(result));
     } catch { res.writeHead(400).end('Request failed'); }
     return;

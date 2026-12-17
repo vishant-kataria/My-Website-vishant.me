@@ -1,22 +1,39 @@
-async function api(action, data = {}) {
-  const response = await fetch('/api/' + action, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
-  });
-  if (!response.ok) {
-    alert('Database request failed. Check the local server and try again.');
-    throw Error('Database request failed');
-  }
-  return response.json();
-}
-document.querySelector('form').addEventListener('submit', async event => {
+const form = document.querySelector('form');
+const statusLine = document.querySelector('#contact-status');
+const submit = form.querySelector('[type=submit]');
+
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector('[type=submit]');
-  button.disabled = true;
+  if (submit.disabled) return;
+  const fields = Object.fromEntries(new FormData(form));
+  submit.disabled = true;
+  form.setAttribute('aria-busy', 'true');
+  statusLine.textContent = 'Sending your message…';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const fields = new FormData(form);
-    await api('contact', {...Object.fromEntries(fields), pets: fields.getAll('pets')});
-    form.reset();
-    alert('Message sent successfully!');
-  } finally { button.disabled = false; }
+    const response = await fetch(form.action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields), signal: controller.signal
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true) {
+      statusLine.textContent = result.error || 'Could not send your message. Please try again.';
+      return;
+    }
+    // Keep any new edits made while the request was pending.
+    const current = new FormData(form);
+    if (Object.entries(fields).every(([key, value]) => current.get(key) === value)) {
+      form.reset();
+      statusLine.textContent = 'Thank you. Your message was sent.';
+    } else {
+      statusLine.textContent = 'Message sent. Your latest edits are still here and have not been sent.';
+    }
+  } catch {
+    statusLine.textContent = 'Could not confirm delivery. Your message is still here. Please retry.';
+  } finally {
+    clearTimeout(timer);
+    submit.disabled = false;
+    form.removeAttribute('aria-busy');
+  }
 });

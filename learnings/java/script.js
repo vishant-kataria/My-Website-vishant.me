@@ -8,6 +8,10 @@ async function api(action, data = {}) {
   }
   return response.json();
 }
+document.getElementById('scroll-to-bottom-btn').addEventListener('click', () => {
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+});
+
 // --- Chart.js Loader ---
 function ensureChartJsLoaded(callback) {
   if (window.Chart) {
@@ -21,7 +25,9 @@ function ensureChartJsLoaded(callback) {
   }
   window._chartJsLoading = [callback];
   const script = document.createElement("script");
-  script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+  script.src = "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js";
+  script.integrity = "sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE";
+  script.crossOrigin = "anonymous";
   script.onload = function () {
     window._chartJsLoading.forEach((cb) => cb());
     window._chartJsLoading = null;

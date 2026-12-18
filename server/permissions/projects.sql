@@ -1,4 +1,4 @@
--- Run atomically after password verification/schema.sql and creation of plain login roles.
+-- Run atomically after server/auth/schema.sql and creation of plain login roles.
 GRANT USAGE ON SCHEMA public TO site_projects_read, site_projects_admin;
 GRANT SELECT (id,name,type,deployed_url) ON public.projects TO site_projects_read;
 GRANT SELECT (id,name,type,deployed_url,local_url,project_path,start_cmd,drive_link),

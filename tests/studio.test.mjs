@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {manageStudio,nextStudio} from './studio.mjs'
-import {api} from './database.mjs'
+import {manageStudio,nextStudio} from '../server/studio.mjs'
+import {api} from '../server/database.mjs'
 
 const settings={wall:'island',fit:'cover',x:50,y:50,position:'bottom',size:64,gap:24,
   labels:false,zoom:true,dim:false,floating:false}

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0.2 — Repository cleanup and contributor guides · 2026-12-18
+
+- Rewrote the README with a route map, request flow diagram and local setup instructions. Added guides for contributors, backend configuration and automated releases.
+- Moved authentication to `server/auth/`, development and maintenance tools to `scripts/`, tests to `tests/` and architecture and roadmap documentation to `docs/`. Public URLs stay the same.
+- Added `npm run demo` for a local portfolio preview without credentials and `npm run check` for type checks, tests and the production build.
+- Consolidated password and MFA test coverage, enabled unused TypeScript checks and removed an obsolete database experiment and commented-out form code.
+
 ## v1.3.0.1 — Shared CV and portfolio updates · 2026-12-18
 
 - Vishant OS and the portfolio now open the same PDF at [View CV](https://vishant.me/api/cv). Replace it from **Manage Portfolio → Welcome → CV**. Confirming an upload publishes it immediately without publishing other drafts.

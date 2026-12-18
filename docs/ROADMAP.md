@@ -45,6 +45,12 @@ Keep demo URLs shareable. Preserve Payments and My Links destinations. Add a the
 - [x] Support private messages and moderated public letters in the guestbook.
 - [ ] Verify the production release on desktop and mobile, including photo access and guestbook moderation.
 
+## v1.3.0.1 — Shared CV and portfolio updates
+
+- [x] Serve the same CV on the desktop and portfolio with direct replacement from Admin.
+- [x] Start guestbook verification on page load and offer ambient music.
+- [x] Publish GitHub Releases from changelog entries for future version tags.
+
 ### Future visitor personalization
 
 - Personal wallpaper picker with crop, preview and reset. Store images locally in IndexedDB. No automatic uploads or account required.
@@ -61,4 +67,4 @@ Start with Discord. Add accounts, profiles, events, synchronization and communit
 
 ## Release practice
 
-Keep the four-part Git release label. Test a preview before updating main. Record user-facing changes in CHANGELOG.md and implementation changes in ARCHITECTURE.md.
+Keep the four-part Git release label. Test a preview before updating main. Record user-facing changes in the [changelog](../CHANGELOG.md) and implementation changes in [architecture](ARCHITECTURE.md). Follow the [release checklist](../CONTRIBUTING.md#release-process).

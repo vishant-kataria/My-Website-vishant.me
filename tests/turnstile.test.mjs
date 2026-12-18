@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicPortfolio } from './portfolio.mjs';
+import { publicPortfolio } from '../server/portfolio.mjs';
 
 function setup(t) {
   for (const [name,value] of Object.entries({TURNSTILE_SECRET_KEY:'private-test',TURNSTILE_SITE_KEY:'public-test'})) {

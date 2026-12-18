@@ -2,15 +2,15 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import sharp from 'sharp'
-import {assetStore,cacheImage} from './asset-store.mjs'
+import {assetStore,cacheImage} from '../server/asset-store.mjs'
 import {imageServer} from '../infra/assets/service.mjs'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {randomBytes,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
-import {variants,publishAssets,removeAssets} from './wallpaper-assets.mjs'
-import {nextStudio} from './studio.mjs'
+import {variants,publishAssets,removeAssets} from '../server/wallpaper-assets.mjs'
+import {nextStudio} from '../server/studio.mjs'
 
 test('three optimized wallpaper sizes',async()=>{
   const bytes=await readFile('desktop/wallpapers/meadow.webp')

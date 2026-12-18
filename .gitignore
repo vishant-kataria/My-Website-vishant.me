@@ -8,3 +8,7 @@ setup_db.js
 dist/
 .vercel/
 .portfolio-demo/
+
+# Private workspace notes and local tooling
+/local-notes/
+/.codex/

@@ -1,11 +1,11 @@
-import {createEnrollment} from '../password verification/mfa.mjs'
-import {createVerifier} from '../password verification/verifier.mjs'
+import {createEnrollment} from '../server/auth/mfa.mjs'
+import {createVerifier} from '../server/auth/verifier.mjs'
 import { createHash } from 'node:crypto'
 const proof = createHash('sha256').update('owner-csrf:'+'a'.repeat(64)).digest('hex')
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api } from './database.mjs';
-import { admin } from '../password verification/admin.mjs';
+import { api } from '../server/database.mjs';
+import { admin } from '../server/auth/admin.mjs';
 import { projectLink } from '../projects/links.mjs';
 
 const metadata = {status:'active',featured:false,github_url:'',description:'',tags:[]};

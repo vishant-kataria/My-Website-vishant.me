@@ -1,9 +1,9 @@
 import { ownerSession } from './owner-session.mjs';
-import { githubLink, queryDatabase } from '../server/database.mjs';
-import { projectLink } from '../projects/links.mjs';
-import { manageApps } from '../server/apps.mjs';
-import { manageStudio, serveWallpaper, wallpaper } from '../server/studio.mjs';
-import { managePortfolio, portfolioImage, portfolioStore } from '../server/portfolio.mjs';
+import { githubLink, queryDatabase } from '../database.mjs';
+import { projectLink } from '../../projects/links.mjs';
+import { manageApps } from '../apps.mjs';
+import { manageStudio, serveWallpaper, wallpaper } from '../studio.mjs';
+import { managePortfolio, portfolioImage, portfolioStore } from '../portfolio.mjs';
 
 // Compare only editable columns, atomically with the write. No extra grants needed.
 const revision = 'md5(jsonb_build_array(type,name,local_url,deployed_url,project_path,start_cmd,drive_link,screenshot,status,featured,github_url,description,tags)::text)';

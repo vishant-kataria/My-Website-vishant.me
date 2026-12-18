@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { createVerifier } from '../password verification/verifier.mjs'
-import { createEnrollment } from '../password verification/mfa.mjs'
-import { admin } from '../password verification/admin.mjs'
+import { createVerifier } from '../server/auth/verifier.mjs'
+import { createEnrollment } from '../server/auth/mfa.mjs'
+import { admin } from '../server/auth/admin.mjs'
 
 test('owner MFA, replay protection, expiry, CSRF and revocation apply to both APIs', async t => {
   const password = randomUUID()

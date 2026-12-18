@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { managePortfolio, publicPortfolio, validatePortfolio } from './portfolio.mjs';
-import { createDemoStore, demoApi } from './portfolio-demo.mjs';
-import { admin } from '../password verification/admin.mjs';
+import { managePortfolio, publicPortfolio, validatePortfolio } from '../server/portfolio.mjs';
+import { createDemoStore, demoApi } from '../server/portfolio-demo.mjs';
+import { admin } from '../server/auth/admin.mjs';
 
 function fixture(t) {
   const folder = mkdtempSync(join(tmpdir(),'portfolio-'));

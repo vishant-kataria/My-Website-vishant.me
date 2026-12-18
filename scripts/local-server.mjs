@@ -2,20 +2,20 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-const port = process.env.PORTFOLIO_DEMO === '1' && !process.env.VERCEL ? 42763 : 4173;
+const port = (process.env.PORTFOLIO_DEMO === '1' || process.argv.includes('--demo')) && !process.env.VERCEL ? 42763 : 4173;
 const address = '127.0.0.1:' + port;
 const origin = 'http://' + address;
 const demo = port === 42763
-  ? await import('./server/portfolio-demo.mjs') : null;
+  ? await import('../server/portfolio-demo.mjs') : null;
 const preview = await demo?.startDemo('.portfolio-demo');
 if (!demo && !new URL(process.env.DATABASE_URL).hostname.endsWith('.neon.tech')) throw Error('Expected a Neon database');
 
-import { api,queryDatabase } from './server/database.mjs';
-import {serveWallpaper} from './server/studio.mjs';
-import { handleContact } from './server/contact.mjs';
-import { publicPortfolio } from './server/portfolio.mjs';
+import { api,queryDatabase } from '../server/database.mjs';
+import {serveWallpaper} from '../server/studio.mjs';
+import { handleContact } from '../server/contact.mjs';
+import { publicPortfolio } from '../server/portfolio.mjs';
 
-import { admin } from './password verification/admin.mjs';
+import { admin } from '../server/auth/admin.mjs';
 
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.jpeg':'image/jpeg', '.jpg':'image/jpeg' };
 types['.mjs'] = 'text/javascript';
@@ -49,7 +49,7 @@ http.createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) {
       body += chunk.toString('latin1');
-      if (body.length > (path==='/projects/api/portfolio'?2900000:['/projects/api/studio','/projects/api/projects','/projects/api/portfolio'].includes(path)?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
+      if (body.length > (path==='/projects/api/portfolio'?2900000:['/projects/api/studio','/projects/api/projects'].includes(path)?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
     }
     try { req.body = body ? JSON.parse(Buffer.from(body,'latin1').toString('utf8')) : {}; }
     catch { return res.writeHead(400).end(); }
@@ -78,7 +78,7 @@ http.createServer(async (req, res) => {
   if (!extname(path) && !path.endsWith('/')) return res.writeHead(302,{Location:path+'/'}).end();
   const file = path.endsWith('/') ? path+'index.html' : path;
   try {
-    const root = file.startsWith('/desktop/') ? './dist' : '.';
+    const root = file.startsWith('/desktop/') ? '../dist' : '..';
     const content = await readFile(new URL(root+file,import.meta.url));
     if(file.startsWith('/desktop/wallpapers/')||file.startsWith('/desktop/fonts/'))res.setHeader('Cache-Control','public, max-age=3600');
     res.writeHead(200,{'Content-Type':types[extname(file)]}).end(content);

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 const proof = createHash('sha256').update('owner-csrf:'+'a'.repeat(64)).digest('hex')
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { admin } from '../password verification/admin.mjs'
-import { manageApps } from './apps.mjs'
-import { api } from './database.mjs'
+import { admin } from '../server/auth/admin.mjs'
+import { manageApps } from '../server/apps.mjs'
+import { api } from '../server/database.mjs'
 import { createCatalog, fromPublished, launcherIds } from '../desktop/catalog.ts'
 
 const discord = {id:'discord',name:'Discord',icon:'links',color:'lav',sort_order:90,

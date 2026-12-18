@@ -1,10 +1,12 @@
 # Vishant OS architecture
 
+[Repository overview](../README.md) · [Server guide](../server/README.md) · [Roadmap](ROADMAP.md)
+
 ## Local development
 
 Use Node 24 or 26 and npm. Run `npm ci`, then `npm run dev` with the owner's existing private .env.local. Visit http://127.0.0.1:4173/. Run `npm run build` after editing desktop files and refresh. The server reads the compiled desktop from dist and serves legacy pages from their source directories.
 
-For an offline static build no database credentials are needed. Run `npm run typecheck`, `node --test server/*.test.mjs` and `npm run build`. Keep all environment files private. Never put secrets in desktop code, docs or browser storage.
+For an offline static build no database credentials are needed. Run `npm run typecheck`, `node --test tests/*.test.mjs` and `npm run build`. Keep all environment files private. Never put secrets in desktop code, docs or browser storage.
 
 ## Request flow
 
@@ -27,17 +29,23 @@ The responsive page in `portfolio/` loads the published document and approved le
 
 `desktop/portfolio-manager.ts` uses the existing authenticated owner console and `POST /projects/api/portfolio` for draft saves, publication, uploads and moderation. Saves check the document revision to detect concurrent edits. The preview opens a same-origin tab with a copy of the editor state in session storage. Its photo requests use the owner-only `/projects/api/portfolio-image` route. Publishing excludes hidden sections, hidden items and individual draft stories on the server.
 
-The Projects database stores the document, image references, messages and submission limits. The production storage design keeps compressed WebP bytes in a private Azure image service behind Cloudflare Tunnel. The server checks image visibility before serving files. Only the public views and guestbook submission function are available to the reader role.
+The Projects database stores the document, image references, messages and submission limits. The production storage design keeps compressed WebP bytes in a private Azure image service behind Cloudflare Tunnel. The server checks image visibility before serving files. The reader uses published views for images, content and messages. It can also read the current CV and call the guestbook submission function.
 
 Visitors use `POST /api/letter` to submit a message of up to 280 characters. The production path requires Cloudflare Turnstile verification and limits submissions by network address. Public submissions start pending. The owner can publish, hide or remove them. A private note can be read or deleted by the owner and cannot be published.
 
-See [deployment prerequisites and isolated local preview](server/permissions/README.md#portfolio). The demo uses local files and an editor restricted to loopback. It does not establish that production services are configured.
+See [deployment prerequisites and isolated local preview](../server/permissions/README.md#portfolio). The demo uses local files and an editor restricted to loopback. It does not establish that production services are configured.
+
+### Shared CV and audio
+
+Both the desktop Resume tile and the portfolio link use `GET /api/cv`. The response is an inline PDF with caching disabled. The authenticated `replace-cv` action replaces the single Neon row immediately. It accepts a base64 PDF up to 2 MiB decoded and checks the header and trailer. It does not inspect the document for private information. Review the PDF before publishing.
+
+Turnstile starts on page load when the guestbook is active. Only submitting a message requires its token. Ambient music starts after a visitor presses the speaker button and pauses in background tabs.
 
 ## Neon application catalog
 
 Applied server/permissions/desktop-apps.sql once to the Projects database on 2026-12-18. The migration fails on an existing table. The desktop starts with the bundled catalog and requests published entries on each page load. A failed request leaves the fallback in place. Keep private information out of both catalogs.
 
-The public.desktop_apps table has ten seed entries. The All apps control stays local and hidden from the public query. Use PROJECTS_READ_DATABASE_URL to select only id, name, icon, color, sort_order, visible, pinned, mode and destination ordered by sort_order and id. Row-level security filters hidden entries. Do not use SELECT * with this role.
+The public.desktop_apps table holds the seed entries and owner changes. The All apps control stays local and hidden from the public query. Use PROJECTS_READ_DATABASE_URL to select only id, name, icon, color, sort_order, visible, pinned, mode and destination ordered by sort_order and id. Row-level security filters hidden entries. Do not use SELECT * with this role.
 
 After server-side authentication, PROJECTS_DATABASE_URL permits administrative reads and writes. Use the current revision in update and delete conditions to detect stale changes. Updates increment revision automatically. Validate destinations in the API and resolve icons from the trusted local library.
 
@@ -51,10 +59,10 @@ Authenticated non-GET requests require X-CSRF-Token. Application writes and proj
 
 Keep the dashboard on the same origin. The host-only, HttpOnly cookie stays scoped to /projects, including its API routes. Production requires HTTPS. The local server needs a private PROJECTS_ADMIN_SCRYPT verifier for interactive sign-in. Tests use temporary verifiers and mocked sessions. Never pair a test verifier with a production database.
 
-### Activation checklist for 4.1
+### Owner MFA activation
 
 1. Keep production on its current release until enrollment and the migration are ready. Use an isolated database and separate authenticator entry for preview tests.
-2. In a private terminal run `node "password verification/enroll-mfa.mjs"`. Add a new time-based entry to your authenticator, verify it and store the ten recovery codes separately. Keep the setup key, codes and configuration out of chat, screenshots, source control and browser storage.
+2. In a private terminal run `node "server/auth/enroll-mfa.mjs"`. Add a new time-based entry to your authenticator, verify it and store the ten recovery codes separately. Keep the setup key, codes and configuration out of chat, screenshots, source control and browser storage.
 3. Save the generated JSON as the private server variable PROJECTS_ADMIN_MFA alongside PROJECTS_ADMIN_SCRYPT. Use separate credentials from Payments. Missing configuration disables sign-in. To replace lost factors repeat enrollment, replace the variable and redeploy. Configuration changes invalidate existing sessions.
 4. Apply server/permissions/owner-mfa.sql once on the target Projects database after the original roles and schema exist. It creates separate v3 state and leaves the previous release's records alone. Verify grants, cleanup, sign-in, private setup links, a second-factor challenge and sign-out before routing public traffic. Keep previous releases protected. Rolling back to v1.0 also reverts its sign-in protections.
 
@@ -62,7 +70,7 @@ Keep the dashboard on the same origin. The host-only, HttpOnly cookie stays scop
 
 Run server/permissions/studio.sql once after desktop-apps.sql before enabling the dashboard. It adds a single revisioned settings record, a public view that excludes private images, and a trigger recording application changes. The editor reads the last 50 changes from GET /projects/api/changes. Restoring an app issues a new authenticated write. History retains previous application URLs, so use public destinations only.
 
-The /admin/ console uses desktop/console.ts, manage.ts and studio.ts. GET /projects/api/studio loads the owner library. PATCH requires the revision, full settings, fresh owner confirmation and optionally one upload or removal. POST /api/studio reads only the published view with the public role. The library supports 12 custom WebP images up to 1920 pixels and 500 KiB each. Settings contain metadata only. GET /api/wallpaper?id= reads visible bytes via public_wallpaper_files. GET /projects/api/wallpaper?id= requires an owner session. App rows keep an optional 128px WebP data URL up to 32 KiB alongside the built-in fallback. Visitor photos stay in IndexedDB on their own device. Reset follows owner defaults.
+The /admin/ console uses desktop/console.ts, manage.ts and studio.ts. GET /projects/api/studio loads the owner library. PATCH requires the revision, full settings, fresh owner confirmation and optionally one upload or removal. POST /api/studio reads only the published view with the public role. The library supports 12 custom WebP images up to 1920 pixels and 500 KiB each. Settings contain metadata only. GET /api/wallpaper?id= checks published settings and reads the selected Azure variant, with public_wallpaper_files for legacy records. GET /projects/api/wallpaper?id= requires an owner session. App rows keep an optional 128px WebP data URL up to 32 KiB alongside the built-in fallback. Visitor photos stay in IndexedDB on their own device. Reset follows owner defaults.
 
 ## Application API
 
@@ -88,11 +96,11 @@ Keep IDs stable. The shared projects/app-schema.mjs validator accepts known icon
 
 Edit createCatalog in desktop/catalog.ts to update the fallback. The dock keeps All apps and Customize at its ends. Returning visitors retain their wallpaper, relative order and hidden choices for surviving pins. New pins appear last.
 
-For a new window, extend Panel, the click handler and show(). Test changes with `node --test server/catalog.test.mjs` and check narrow screens. Owner-managed publishing is planned in ROADMAP.md.
+For a new window, extend Panel, the click handler and show(). Test changes with `node --test tests/catalog.test.mjs` and check narrow screens. Owners can publish catalog changes in Admin.
 
 ## Build and deployment
 
-TypeScript is a pinned development dependency. build-site.mjs runs the compiler with strict checks and emits ES modules to dist/desktop. Import paths end in .js because browsers load the compiled files. Edit .ts sources only. Static files are copied separately. Vercel serves dist and handles API functions and rewrites using vercel.json. Keep credential scans and security headers enabled.
+TypeScript is a pinned development dependency. scripts/build-site.mjs runs the compiler with strict checks and emits ES modules to dist/desktop. Import paths end in .js because browsers load the compiled files. Edit .ts sources only. Static files are copied separately. Vercel serves dist and handles API functions and rewrites using vercel.json. Keep credential scans and security headers enabled.
 
 Before launch, check the island, drawer, keyboard navigation, window controls, wallpaper persistence, mobile overflow, projects and external links. Test preview without modifying owner records. Confirm the production deployment matches the intended Git commit and verify vishant.me. Tag that commit after verification.
 

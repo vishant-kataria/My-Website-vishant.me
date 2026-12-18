@@ -1,10 +1,10 @@
 import { cp, mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { checkTree, maintenance } from './server/secret-check.mjs';
-import {buildWallpapers} from './server/build-wallpapers.mjs';
+import { checkTree, maintenance } from '../server/secret-check.mjs';
+import {buildWallpapers} from '../server/build-wallpapers.mjs';
 
-for (const dir of ['api', 'server', 'password verification', 'portfolio', 'projects', 'learnings']) {
+for (const dir of ['api', 'server', 'scripts', 'portfolio', 'projects', 'learnings']) {
   await checkTree(dir, false);
 }
 

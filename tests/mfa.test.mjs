@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createEnrollment, verifyFactor } from '../password verification/mfa.mjs';
+import { createEnrollment, verifyFactor } from '../server/auth/mfa.mjs';
 
 // RFC 6238 Appendix B, SHA-1 vectors truncated to six digits.
 const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';

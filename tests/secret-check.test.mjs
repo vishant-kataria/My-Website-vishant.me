@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFile } from './secret-check.mjs';
+import { checkFile } from '../server/secret-check.mjs';
 
 test('block hardcoded credentials even in unpublished maintenance scripts', () => {
   const fake = ['npg', 'syntheticExample'].join('_');

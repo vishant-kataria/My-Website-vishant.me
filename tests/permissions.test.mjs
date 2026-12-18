@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api } from './database.mjs';
+import { api } from '../server/database.mjs';
 
 test('tracker and project reads use separate connections and fail closed', async t => {
   process.env.DATABASE_URL = 'https://tracker.neon.tech';

@@ -2,7 +2,7 @@
 
 ## v1.3.0.1 — Shared CV and portfolio updates · 2026-12-18
 
-- Vishant OS and the portfolio now open the same PDF at [View CV](/api/cv). Replace it from **Manage Portfolio → Welcome → CV**. Confirming an upload publishes it immediately without publishing other drafts.
+- Vishant OS and the portfolio now open the same PDF at [View CV](https://vishant.me/api/cv). Replace it from **Manage Portfolio → Welcome → CV**. Confirming an upload publishes it immediately without publishing other drafts.
 - Guestbook verification starts in the background when the portfolio opens. Only sending a message requires verification.
 - Replaced section chimes with optional ambient music. It fades between chords and pauses when the tab is hidden.
 
@@ -14,17 +14,17 @@
 - Added anonymous guestbook messages. Visitors can send a private note or submit one for review. Only approved public notes float on the page, with controls to shuffle and pause them.
 - Added an isolated local preview so sample photos, writing and letters stay out of the production build.
 
-## v1.2.0.2 — 2026-12-18
+## v1.2.0.2 — WebP wallpapers and faster loading · 2026-12-18
 
 - Switched the bundled wallpapers to full-resolution WebP. Meadow dropped from 1,905,638 to 219,232 bytes and Island from 3,449,718 to 568,652 bytes.
 - Preload Meadow on the desktop, Projects and owner sign-in while the published settings load. The saved choice still controls which wallpaper appears.
 - Updated Studio, the owner overview and local preview server to use the same WebP assets. Kept the original PNGs as source files.
 
-## v1.2.0.1 — 2026-12-18
+## v1.2.0.1 — Consistent wallpaper on startup · 2026-12-18
 
 - Wait for the published wallpaper and local preferences before painting the desktop or Projects. Show the published wallpaper on owner sign-in, including after sign-out.
 
-## v1.2.0.0 — 2026-12-18
+## v1.2.0.0 — Projects Explorer, Quick Look and Recycle Bin · 2026-12-18
 
 - Replaced the public Projects list with a resizable Explorer on the desktop and at /projects/. Search by name, description or technology. Press Space for Quick Look and use the square button to maximize or restore.
 - Added five website screenshots, optional owner uploads and folder artwork for projects without screenshots.
@@ -32,11 +32,11 @@
 - Archived HTML Lab and YouTube Downloader without deleting them. The Recycle Bin replaces HTML Lab in the dock. Both entries link to GitHub and the lab also opens its original webpage.
 - Moved project management to /admin/ → Projects with visibility, archive, restore, description, technology tags and repository controls.
 
-## v1.1.0.1 — 2026-12-18
+## v1.1.0.1 — Dock controls and change history · 2026-12-18
 
 - Logged dock and wallpaper changes alongside app history. Added direct pin controls, a published-defaults preview and a sidebar version label.
 
-## v1.1.0.0 — 2026-12-18
+## v1.1.0.0 — Admin, app management and Wallpaper Studio · 2026-12-18
 
 - Added custom app icons with a built-in fallback and expanded the wallpaper library to 12 images, fetched individually.
 
@@ -51,7 +51,7 @@
 
 - Centralized the app drawer and dock definitions in a typed local catalog. Changes to default pins preserve existing visitor preferences.
 
-## v1.0.0.0 — 2026-12-18
+## v1.0.0.0 — Vishant OS desktop · 2026-12-18
 
 - Replaced the landing page with Vishant OS, a retro desktop with a searchable drawer and customizable dock.
 - Added Island and Meadow wallpapers, animated water, stars and fireflies, and reduced-motion support.

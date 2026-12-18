@@ -1,3 +1,5 @@
+![Vishant OS](docs/showcase/banner.png)
+
 # Vishant OS
 
 [Live desktop](https://vishant.me/) · [Portfolio](https://vishant.me/portfolio/) · [Projects](https://vishant.me/projects/) · [Releases](https://github.com/vishant-kataria/vishant-os/releases) · [Changelog](CHANGELOG.md)
@@ -5,6 +7,10 @@
 Vishant Kataria’s personal website opens as a desktop. Visitors can launch apps, explore projects, change their wallpaper or open a standalone portfolio. The owner manages content, appearance and guestbook messages through a separate console.
 
 **Stack** · TypeScript and browser JavaScript · Node.js · Vercel · Neon PostgreSQL · Azure · Cloudflare Tunnel and Turnstile
+
+| [Desktop](https://vishant.me/) | [Portfolio](https://vishant.me/portfolio/) |
+| --- | --- |
+| ![Vishant OS desktop with launcher and dock](docs/showcase/screen.jpg) | ![Portfolio with a reader under a tree](docs/showcase/portfolio.jpg) |
 
 ## Start here
 

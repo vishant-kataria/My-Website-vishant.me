@@ -36,9 +36,16 @@ Keep Payments isolated. Inventory VM capacity, patching, backups and monitoring 
 
 ### Remaining page work
 
-Redesign Portfolio as a profile. Keep résumé and demo URLs shareable. Preserve Payments and My Links destinations. Add a themed 404 page. Decide which services warrant independent status monitoring.
+Keep demo URLs shareable. Preserve Payments and My Links destinations. Add a themed 404 page. Decide which services warrant independent status monitoring.
 
-## v1.3.0.0 — Visitor personalization
+## v1.3.0.0 — Portfolio and guestbook
+
+- [x] Build the responsive Letters design with selected work, a photo gallery, stories and optional chimes.
+- [x] Add owner editing, previews, draft saving, publication, section ordering and visibility controls.
+- [x] Support private messages and moderated public letters in the guestbook.
+- [ ] Verify the production release on desktop and mobile, including photo access and guestbook moderation.
+
+### Future visitor personalization
 
 - Personal wallpaper picker with crop, preview and reset. Store images locally in IndexedDB. No automatic uploads or account required.
 - Handle quota errors and storage clearing. Keep preferences local to each browser.
@@ -46,7 +53,7 @@ Redesign Portfolio as a profile. Keep résumé and demo URLs shareable. Preserve
 
 ## v1.4.0.0 — Optional experiments
 
-Prototype a desktop pet, terminal, music player, games and journal individually. Add moderation before opening a guestbook.
+Prototype a desktop pet, terminal, music player, games and journal individually.
 
 ## v2.0.0.0 — Community
 

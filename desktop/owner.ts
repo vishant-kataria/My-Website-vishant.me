@@ -1,4 +1,4 @@
-import {publishedWallpaper, wallpaperURL} from './wallpaper.js'
+import {publishedWallpaper, paintWallpaper} from './wallpaper.js'
 import {adminRequest} from './owner-api.js'
 import {select} from './console.js'
 const shell=document.getElementById('console')!
@@ -38,7 +38,7 @@ let pending = false
 
 async function loginWallpaper(){
   const settings=await publishedWallpaper()
-  document.body.style.setProperty('--login-wall',wallpaperURL(settings?.wall))
+  if(settings?.wall)paintWallpaper(settings.wall)
 }
 void loginWallpaper()
 
@@ -80,7 +80,15 @@ async function session(method: 'GET'|'POST'|'DELETE', all = false) {
       document.body.classList.add('console')
       document.title='Owner console · Vishant OS'
       shell.hidden=false
-      select('overview')
+      const preview = location.hostname === '127.0.0.1' && 'demo' in result && result.demo === true
+      if(preview){
+        document.getElementById('notice')!.textContent='Local preview · Only the portfolio editor is available. Your changes stay on this computer.'
+        shell.querySelectorAll<HTMLButtonElement>('#sections button:not([data-tab=portfolio])').forEach(button=>button.disabled=true)
+        const link=shell.querySelector<HTMLAnchorElement>('.mast a[target]')!
+        link.href='/portfolio/'
+        link.textContent='View portfolio ↗'
+      }
+      select(preview ? 'portfolio' : 'overview')
     }
     status.textContent = 'Signed in to Vishant OS.'
     function tick(){

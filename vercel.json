@@ -5,35 +5,99 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
     },
     {
-      "source": "/((?!link-tree).*)",
+      "source": "/((?!link-tree|portfolio(?:/|$)).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/portfolio/:path*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        }
       ]
     },
     {
       "source": "/link-tree/:path*",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/desktop/wallpapers/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
       ]
     }
   ],
-  "crons": [{ "path": "/projects/api/cleanup", "schedule": "15 3 * * *" }],
+  "crons": [
+    {
+      "path": "/projects/api/cleanup",
+      "schedule": "15 3 * * *"
+    }
+  ],
   "redirects": [
-    { "source": "/project", "destination": "/projects/", "permanent": false },
-    { "source": "/link-tree/", "destination": "/link-tree", "permanent": false }
+    {
+      "source": "/project",
+      "destination": "/projects/",
+      "permanent": false
+    },
+    {
+      "source": "/link-tree/",
+      "destination": "/link-tree",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/link-tree", "destination": "https://link-tree-dtfm.vercel.app/link-tree" },
-    { "source": "/link-tree/:path*", "destination": "https://link-tree-dtfm.vercel.app/link-tree/:path*" },
-    { "source": "/projects/api/cleanup", "destination": "/api/project-cleanup" },
-    { "source": "/projects/api/:action", "destination": "/api/project-admin?action=:action" },
-    { "source": "/api/:action", "destination": "/api/website?action=:action" }
+    {
+      "source": "/link-tree",
+      "destination": "https://link-tree-dtfm.vercel.app/link-tree"
+    },
+    {
+      "source": "/link-tree/:path*",
+      "destination": "https://link-tree-dtfm.vercel.app/link-tree/:path*"
+    },
+    {
+      "source": "/projects/api/cleanup",
+      "destination": "/api/project-cleanup"
+    },
+    {
+      "source": "/projects/api/:action",
+      "destination": "/api/project-admin?action=:action"
+    },
+    {
+      "source": "/api/:action",
+      "destination": "/api/website?action=:action"
+    }
   ]
 }

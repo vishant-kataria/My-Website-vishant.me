@@ -19,7 +19,19 @@ For an offline static build no database credentials are needed. Run `npm run typ
 - desktop/os.css controls layout, hover and responsive styling. index.html holds the shell and templates. The dock and apps are independent of the wallpaper.
 - localStorage key `vishant-os-v1` holds wallpaper, order and hidden app IDs. Apply saves in the current browser. Reset restores defaults after Apply.
 - The project list validates incoming rows at runtime. projects/links.mjs validates public destinations and projects/links.d.mts describes its TypeScript interface. Keep them synchronized. The directory shows an error if the public list fails.
-- /portfolio/ and /learnings/ retain their existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
+- /portfolio/ is a standalone portfolio. /learnings/ retains its existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
+
+## Portfolio and guestbook
+
+The responsive page in `portfolio/` loads the published document and approved letters from `POST /api/portfolio`. The bundled `defaults.json` is public and supplies the initial content. Keep all sample content and private drafts out of it. Story links use `/portfolio/#story/<id>`. Photos load through `GET /api/portfolio-image?id=<uuid>`.
+
+`desktop/portfolio-manager.ts` uses the existing authenticated owner console and `POST /projects/api/portfolio` for draft saves, publication, uploads and moderation. Saves check the document revision to detect concurrent edits. The preview opens a same-origin tab with a copy of the editor state in session storage. Its photo requests use the owner-only `/projects/api/portfolio-image` route. Publishing excludes hidden sections, hidden items and individual draft stories on the server.
+
+The Projects database stores the document, image references, messages and submission limits. The production storage design keeps compressed WebP bytes in a private Azure image service behind Cloudflare Tunnel. The server checks image visibility before serving files. Only the public views and guestbook submission function are available to the reader role.
+
+Visitors use `POST /api/letter` to submit a message of up to 280 characters. The production path requires Cloudflare Turnstile verification and limits submissions by network address. Public submissions start pending. The owner can publish, hide or remove them. A private note can be read or deleted by the owner and cannot be published.
+
+See [deployment prerequisites and isolated local preview](server/permissions/README.md#portfolio). The demo uses local files and an editor restricted to loopback. It does not establish that production services are configured.
 
 ## Neon application catalog
 

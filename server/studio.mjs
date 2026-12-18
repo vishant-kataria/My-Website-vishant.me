@@ -1,3 +1,6 @@
+import {assetStore,cacheImage} from './asset-store.mjs'
+import {randomUUID} from 'node:crypto'
+import {publishAssets,removeAssets} from './wallpaper-assets.mjs'
 const fail=(status,message)=>Object.assign(new Error(message),{status})
 const builtins=['island','meadow']
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
@@ -40,6 +43,7 @@ export function nextStudio(current,data){
       const {id,image,name,visible}=data.upload
       if(image!==prior.image || typeof name!=='string'||!name.trim()||name.length>48||typeof visible!=='boolean') throw fail(400,'Invalid wallpaper edit')
       item={id,image,name:name.trim(),visible}
+      if(prior.asset)item.asset=prior.asset
     } else item=wallpaper(data.upload)
     wallpapers=[...wallpapers.filter(w=>w.id!==item.id),item]
     if(wallpapers.length>12) throw fail(400,'Remove a wallpaper before adding another')
@@ -66,27 +70,48 @@ export async function manageStudio(sql,method,data){
   const {settings,wallpapers}=nextStudio(current,data)
   const added=wallpapers.find(w=>w.image?.startsWith('data:'))
   const bytes=added?.image.slice(23)
-  if(added)added.image='/projects/api/wallpaper?id='+added.id
+  const previous=current.wallpapers.find(w=>w.id===data.remove)
+  if(added){
+    added.asset=randomUUID()
+    added.image='/projects/api/wallpaper?id='+added.id
+    await publishAssets(added.asset,Buffer.from(bytes,'base64'))
+  }
   const [updated]=await sql(`WITH changed AS (
     UPDATE public.desktop_studio SET settings=$1::jsonb,wallpapers=$2::jsonb,revision=revision+1
     WHERE revision=$3 RETURNING ${fields}
-  ), inserted AS (
-    INSERT INTO public.wallpaper_files(id,image) SELECT $4::text,decode($5,'base64') FROM changed WHERE $4::text IS NOT NULL
   ), removed AS (
-    DELETE FROM public.wallpaper_files WHERE id=$6 AND EXISTS(SELECT 1 FROM changed)
+    DELETE FROM public.wallpaper_files WHERE id=$4 AND EXISTS(SELECT 1 FROM changed)
   ) SELECT * FROM changed`,
-    [JSON.stringify(settings),JSON.stringify(wallpapers),current.revision,added?.id??null,bytes??null,data.remove??null])
-  if(!updated)throw conflict()
+    [JSON.stringify(settings),JSON.stringify(wallpapers),current.revision,data.remove??null])
+  if(!updated){
+    if(added)await removeAssets(added.asset)
+    throw conflict()
+  }
+  if(previous?.asset){
+    try {await removeAssets(previous.asset)}
+    catch {updated.assetWarning='Saved. Removal from Azure failed. Check image storage.'}
+  }
   return updated
 }
 
-export async function serveWallpaper(res,sql,id,owner=false){
-  if(!custom(id))return res.writeHead(404).end()
-  const source=owner?'wallpaper_files':'public_wallpaper_files'
-  const [file]=await sql("SELECT encode(image,'base64') AS image FROM public."+source+" WHERE id=$1",[id])
-  if(!file)return res.writeHead(404).end()
+export async function serveWallpaper(res,sql,id,owner=false,size='desktop'){
+  if(!custom(id)||!['desktop','mobile','thumb'].includes(size))return res.writeHead(404).end()
+  const source=owner?'desktop_studio':'published_studio'
+  const [studio]=await sql('SELECT wallpapers FROM public.'+source,[])
+  const item=studio?.wallpapers.find(w=>w.id===id)
+  if(!item)return res.writeHead(404).end()
+  let bytes
+  if(item.asset){
+    bytes=await assetStore(size).get(item.asset)
+  }else{
+    // Previously uploaded wallpapers remain readable from the existing database.
+    const table=owner?'wallpaper_files':'public_wallpaper_files'
+    const [file]=await sql("SELECT encode(image,'base64') AS image FROM public."+table+" WHERE id=$1",[id])
+    if(file)bytes=Buffer.from(file.image,'base64')
+  }
+  if(!bytes)return res.writeHead(404).end()
   res.setHeader('Content-Type','image/webp')
-  res.setHeader('Cache-Control',owner?'private, no-store':'private, no-cache')
+  cacheImage(res,owner)
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.end(Buffer.from(file.image,'base64'))
+  res.end(bytes)
 }

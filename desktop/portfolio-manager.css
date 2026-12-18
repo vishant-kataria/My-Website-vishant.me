@@ -1,0 +1,92 @@
+.portfolio-manager {
+  --pf-ink: #345b40;
+  --pf-rule: #ccd3b8;
+  color: var(--pf-ink);
+  background: #fefae9;
+  border: 1px solid var(--pf-rule);
+  border-radius: 14px;
+  container: portfolio / inline-size;
+  font: 450 16px/1.5 "DM Sans", sans-serif;
+}
+.portfolio-manager :is(h1,h2) {
+  font: italic 400 34px/1.15 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.035em;
+  margin: 0;
+}
+.portfolio-manager :is(button,input,textarea) {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--pf-rule);
+  border-radius: 7px;
+}
+.portfolio-manager button {border-radius: 24px; min-height: 40px; line-height: 1.2}
+.portfolio-manager button:hover:enabled {border-color: var(--pf-ink); background: #eaeedc}
+.portfolio-manager :is(button.pf-primary,button[aria-pressed=true],button[aria-current]) {
+  background: var(--pf-ink);
+  color: #fffdf4;
+  border-color: var(--pf-ink);
+}
+.portfolio-manager :is(button.pf-primary,button[aria-pressed=true],button[aria-current]):hover:enabled {background: #284932}
+.portfolio-manager .pf-danger {border: 0; color: #923d27; text-decoration: underline}
+.portfolio-manager [inert] {opacity: .65}
+.pf-actions,.pf-row,.pf-toolbar,.pf-toggle {display: flex; flex-wrap: wrap; gap: 10px; align-items: center}
+.pf-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: clamp(16px,3cqw,36px);
+  justify-content: space-between;
+  background: #fefae9;
+  border-radius: 14px 14px 0 0;
+  border-bottom: 1px solid var(--pf-rule);
+}
+#workspace .pf-toolbar h1 {margin: 0; font-size: clamp(29px,4cqw,46px)}
+.pf-notice {margin: 0; flex-basis: 100%; font-size: 15px}
+.pf-notice:empty {display: none}
+.pf-error {color: #923d27}
+.pf-main {display: grid; grid-template-columns: minmax(180px,24%) minmax(0,1fr)}
+.pf-tabs,.pf-body {padding: clamp(16px,3cqw,36px); gap: 16px; display: grid; align-content: start; min-width: 0}
+.pf-tabs {border-right: 1px solid var(--pf-rule); gap: 6px}
+.portfolio-manager .pf-tabs button {text-align: left; border-color: transparent}
+.pf-body > button {justify-self: start}
+.pf-field {display: grid; gap: 5px; min-width: 0}
+.pf-field :is(input,textarea) {width: 100%; resize: vertical; background: #fffef8}
+.pf-toggle {gap: 7px; cursor: pointer}
+.pf-toggle input {height: 19px; width: 19px; margin: 0; accent-color: var(--pf-ink)}
+.pf-block {border-block-start: 1px solid var(--pf-rule); padding-top: 16px; min-width: 0; scroll-margin-top: 185px}
+.pf-row {gap: 14px}
+.pf-row > strong {flex: 1 0 100px; overflow-wrap: anywhere}
+.pf-row > .pf-actions {gap: 5px}
+.pf-row > .pf-actions button {padding: 6px; width: 40px; font-size: 21px}
+.pf-handle {font-size: 25px; cursor: grab}
+.pf-fields {display: grid; gap: 15px; margin-top: 16px}
+.pf-fields .pf-danger {margin-left: auto}
+.pf-media {display: flex; align-items: center; gap: 18px; flex-wrap: wrap; border-block: 1px solid var(--pf-rule); padding-block: 20px}
+.pf-media img {width: 150px; height: 150px; object-fit: contain}
+.pf-media .pf-actions {flex: 1 1 200px}
+.pf-thumb {width: 54px; height: 54px; border-radius: 6px; object-fit: cover}
+.pf-hint,.pf-empty {font-size: 15px; margin: 0; color: #54674f}
+.pf-empty {margin-block: 15px; padding: 24px; text-align: center; background: #f1f2df; border-radius: 7px}
+.pf-letter p {font: italic 24px/1.35 "Cormorant Garamond",Georgia,serif; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 10px 18px}
+.pf-letter time {font-size: 13px}
+@container portfolio (max-width: 760px) {
+  .pf-main {display: block}
+  .pf-tabs {border-right: none; border-bottom: 1px solid var(--pf-rule); display: flex; overflow-x: auto; padding-block: 10px}
+  .pf-tabs button {flex: none}
+  .pf-toolbar {gap: 12px}
+  .pf-toolbar .pf-actions {gap: 6px}
+  .pf-toolbar button {font-size: 14px; padding: 8px 10px}
+}
+@container portfolio (max-width: 430px) {
+  .pf-row {gap: 8px}
+  .pf-row > strong {flex-basis: 100%; order: -1}
+  .pf-row > button {margin-left: auto}
+  .pf-handle {display: none}
+  .pf-toolbar button {padding-inline: 7px}
+  .pf-toolbar,.pf-body,.pf-tabs {padding-inline: 12px}
+}
+@media (max-height: 500px) {
+  .pf-toolbar {position: static}
+}

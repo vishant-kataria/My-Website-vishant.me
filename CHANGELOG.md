@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0.0 — Portfolio and guestbook · 2026-12-18
+
+- Start desktop, Projects and sign-in wallpapers before settings arrive. Serve smaller WebPs, local fonts and cached thumbnails, with private Azure storage for uploaded wallpapers and photos.
+- Rebuilt `/portfolio/` around a tree illustration, selected work, photography, interests, stories and music. Empty sections disappear automatically. Section chimes start off, and the page respects reduced motion.
+- Added **Manage Portfolio** to the owner console. Edit and reorder content, upload photos, preview changes, save a draft and publish. Individual draft stories stay private when the rest of the page goes live.
+- Added anonymous guestbook messages. Visitors can send a private note or submit one for review. Only approved public notes float on the page, with controls to shuffle and pause them.
+- Added an isolated local preview so sample photos, writing and letters stay out of the production build.
+
 ## v1.2.0.2 — 2026-12-18
 
 - Switched the bundled wallpapers to full-resolution WebP. Meadow dropped from 1,905,638 to 219,232 bytes and Island from 3,449,718 to 568,652 bytes.

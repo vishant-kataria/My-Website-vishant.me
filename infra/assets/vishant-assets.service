@@ -1,0 +1,24 @@
+[Unit]
+Description=Vishant OS private image storage
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=vishant-assets
+StateDirectoryMode=0700
+EnvironmentFile=/etc/vishant-assets.env
+ExecStart=/opt/vishant-assets/node /opt/vishant-assets/service.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=192M
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

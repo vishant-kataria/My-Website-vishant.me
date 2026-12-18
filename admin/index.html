@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="preload" as="image" href="/desktop/wallpapers/meadow.webp" fetchpriority="high">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/desktop/wall-start.js"></script>
 <meta name="robots" content="noindex,nofollow">
 <title>Owner sign-in · Vishant OS</title>
 <link rel="stylesheet" href="/desktop/os.css">
@@ -25,6 +25,8 @@ summary {cursor:pointer}
 <link rel="stylesheet" href="/desktop/console.css">
 <link rel="stylesheet" href="/desktop/manage.css">
 <link rel="stylesheet" href="/desktop/studio.css">
+<link rel="stylesheet" href="/portfolio/fonts.css">
+<link rel="stylesheet" href="/desktop/portfolio-manager.css">
 <script type="module" src="/desktop/owner.js"></script>
 </head>
 <body>
@@ -42,9 +44,9 @@ summary {cursor:pointer}
 <div id="console" hidden>
 <div class="mast"><a href="/" class="brand">V! OS</a> Owner console <small id="timer"></small><a href="/" target="_blank" rel="noopener">View desktop ↗</a><button id="logout">Sign out</button></div>
 <div class="layout"><aside id="sections">
-<button data-tab="overview">Overview</button><button data-tab="projects">Projects</button><button data-tab="apps">Applications</button><button data-tab="studio">Dock &amp; wallpapers</button><button data-tab="changes">Change history</button><button data-tab="security">Security</button>
+<button data-tab="overview">Overview</button><button data-tab="portfolio">Manage Portfolio</button><button data-tab="projects">Projects</button><button data-tab="apps">Applications</button><button data-tab="studio">Dock &amp; wallpapers</button><button data-tab="changes">Change history</button><button data-tab="security">Security</button>
 <div class="shortcuts"><small>Shortcuts</small><a href="/?preview=defaults" target="_blank" rel="noopener">Preview demo ↗</a></div>
-<footer><a href="/">vishant.me</a><small>v1.2.0.2</small></footer>
+<footer><a href="/">vishant.me</a><small>v1.3.0.0</small></footer>
 </aside><main id="workspace"><div id="notice" role="status"></div><div id="view"></div><div id="signed" hidden><h1>Account security</h1>
 
 <button id="logout-all">Sign out everywhere</button>

@@ -1,4 +1,5 @@
 import { projectManager } from './project-manager.js'
+import { mountPortfolio } from './portfolio-manager.js'
 import {adminRequest} from './owner-api.js'
 import {mountApps} from './manage.js'
 import {mountStudio} from './studio.js'
@@ -97,11 +98,13 @@ async function changes(root:HTMLElement){
   }
 }
 export function select(tab:string) {
+  if(view.querySelector('.portfolio-manager[data-unsaved]') && !confirm('Leave Manage Portfolio and discard unsaved edits?'))return
   const root=document.createElement('div')
   view.replaceChildren(root)
   security.hidden=tab!=='security'
   for(const button of tabs)button.toggleAttribute('aria-current',button.dataset.tab===tab)
   if(tab==='projects')projectManager(root)
+  if(tab==='portfolio')void mountPortfolio(root)
   if(tab==='apps')mountApps(root)
   if(tab==='studio')mountStudio(root)
   if(tab==='overview'||tab==='changes'){
@@ -110,3 +113,6 @@ export function select(tab:string) {
   }
 }
 for(const button of tabs)button.onclick=()=>select(button.dataset.tab!)
+window.addEventListener('beforeunload',event=>{
+  if(view.querySelector('.portfolio-manager[data-unsaved]'))event.preventDefault()
+})

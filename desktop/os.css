@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Press+Start+2P&display=swap');
+@font-face{font-family:'Space Grotesk';src:url('./fonts/space.woff2') format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:'Press Start 2P';src:url('./fonts/press.woff2') format('woff2');font-display:swap}
 *{box-sizing:border-box}
 :root{--ink:#201935;--paper:#fff6de;--yellow:#ffda48;--mint:#71e8bf;--pink:#ff8dae;--blue:#8be0ff;--lav:#c6acff;--line:3px solid var(--ink);--shadow:4px 4px var(--ink)}
 body{margin:0;background:#191237 var(--login-wall,none) center/cover no-repeat;height:100dvh;overflow:hidden;color:var(--ink);font:700 18px 'Space Grotesk',Arial,sans-serif}

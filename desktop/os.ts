@@ -1,4 +1,4 @@
-import {walls, localId, publishedWallpaper, wallpaperURL} from './wallpaper.js'
+import {walls, localId, publishedWallpaper, paintWallpaper, thumbnail, preloadWallpaper} from './wallpaper.js'
 import { applyIcon, createCatalog, fromPublished, icons, launcherIds, reconcile, type App, type AppId, type Panel, type Wallpaper } from './catalog.js'
 import { projects } from './explorer.js'
 import './island.js'
@@ -13,7 +13,7 @@ const fallback = createCatalog($<HTMLAnchorElement>('#resume').href)
 let apps: Record<string,App> = fallback
 let { drawer: drawerIds, favorites } = launcherIds(apps)
 let wallpaperReady=false
-let defaultWall = 'island'
+let defaultWall = 'meadow'
 let defaults = reconcile(null, favorites)
 const key = 'vishant-os-v1'
 let prefs = defaults, minimized = false
@@ -82,8 +82,7 @@ async function loadPhoto(){
 }
 function paint(wall: Wallpaper) {
   if(!wallpaperReady)return
-  document.body.dataset.wall=wall
-  document.body.style.backgroundImage=wallpaperURL(wall)
+  paintWallpaper(wall)
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K,text?: string,cls?: string) {
   const el = document.createElement(tag)
@@ -284,8 +283,7 @@ async function settings(){
   }
   function preview(){
     if(draft.wall===localId && pendingPhoto){
-      document.body.dataset.wall=localId
-      document.body.style.backgroundImage='url("'+pendingPhoto+'")'
+      paintWallpaper(localId,pendingPhoto)
     } else paint(draft.wall)
     for(const el of choices.querySelectorAll<HTMLElement>('[data-wall]')){
       el.setAttribute('aria-pressed',String(el.dataset.wall===draft.wall))
@@ -301,7 +299,14 @@ async function settings(){
     for(const [id,{name,image}] of options){
       const button=node('button',name+(id===defaultWall?' · Default':''))
       button.dataset.wall=id
-      button.style.backgroundImage='url("'+image+'")'
+      const thumb=id===localId?image:thumbnail(id,image)
+      button.style.backgroundImage='url("'+thumb+'")'
+      if(thumb.startsWith('/api/')){
+        const check=new Image()
+        check.onerror=()=>{button.style.backgroundImage='url("'+image+'")'}
+        check.src=thumb
+      }
+      button.onpointerenter=()=>{if(id!==localId)preloadWallpaper(id)}
       button.onclick=()=>{draft.wall=id;wallSelected=true;preview()}
       choices.append(button)
     }

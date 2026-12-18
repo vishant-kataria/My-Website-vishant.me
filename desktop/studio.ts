@@ -1,4 +1,5 @@
 import {adminRequest} from './owner-api.js'
+import {thumbnail} from './wallpaper.js'
 import {confirmOwner} from './confirm-owner.js'
 import {applyIcon,icons} from './catalog.js'
 
@@ -16,7 +17,7 @@ interface Settings {
   floating:boolean
 }
 interface Wallpaper {id:string, name:string, image:string, visible:boolean}
-interface Studio {settings:Settings, revision:string, wallpapers:Wallpaper[]}
+interface Studio {settings:Settings, revision:string, wallpapers:Wallpaper[],assetWarning?:string}
 
 const builtins = ['island','meadow'].map(id=>({
   id, name:id==='island'?'Island':'Meadow', image:'/desktop/wallpapers/'+id+'.webp', visible:true
@@ -32,7 +33,7 @@ function dataUrl(file:Blob) {
   })
 }
 
-async function encode(file:File) {
+export async function encode(file:File, background='#191237') {
   if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw Error('Choose a PNG, JPEG or WebP image.')
   const image = new Image()
   image.src = await dataUrl(file)
@@ -45,7 +46,7 @@ async function encode(file:File) {
     canvas.width = Math.max(1,Math.round(image.naturalWidth*edge/longest))
     canvas.height = Math.max(1,Math.round(image.naturalHeight*edge/longest))
     context.imageSmoothingQuality = 'high'
-    context.fillStyle = '#191237'
+    context.fillStyle = background
     context.fillRect(0,0,canvas.width,canvas.height)
     context.drawImage(image,0,0,canvas.width,canvas.height)
     for (const quality of [.9,.76,.62]) {
@@ -191,7 +192,8 @@ export function mountStudio(root:HTMLElement):void {
       tile.type = 'button'
       tile.setAttribute('aria-pressed',String(w.id===selected))
       const thumb = new Image()
-      thumb.src = w.image
+      thumb.src = builtins.some(item=>item.id===w.id)?thumbnail(w.id,w.image):w.image
+      thumb.onerror=()=>{thumb.onerror=null;thumb.src=w.image}
       thumb.alt = ''
       tile.append(thumb,w.name+(w.visible?'':' · Private'))
       tile.onclick = ()=>{selected=w.id;render();gallery.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()}
@@ -273,7 +275,7 @@ export function mountStudio(root:HTMLElement):void {
       selected = 'wall-'+crypto.randomUUID()
       upload = {id:selected,name:source.name.replace(/\.[^.]+$/,'').trim().slice(0,48)||'Wallpaper',image,visible:false}
       render()
-      status.textContent='Private preview. Select Public to share this wallpaper.'
+      status.textContent='Private preview. Public images are shared on the CDN. Cached copies may remain after hiding.'
     } catch(error) {
       status.textContent=error instanceof Error?error.message:'Cannot prepare this image.'
     } finally {
@@ -298,7 +300,7 @@ export function mountStudio(root:HTMLElement):void {
       restore()
       field.hidden = false
       button('reload').hidden = true
-      status.textContent=write?'Desktop saved.':''
+      status.textContent=write?saved.assetWarning||'Desktop saved.':''
     } catch(error) {
       status.textContent=error instanceof Error?error.message:'Could not load the desktop.'
       button('reload').hidden = false

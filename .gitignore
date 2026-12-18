@@ -7,3 +7,4 @@ setup_db.js
 !.env.example
 dist/
 .vercel/
+.portfolio-demo/

@@ -1,0 +1,111 @@
+{
+  "intro": {
+    "name": "Vishant Kataria",
+    "greeting": "こんにちは、ヴィシャントです。",
+    "title": "hi, I’m Vishant.",
+    "line1": "Computer science at Lovely Professional University.",
+    "line2": "I build websites and teach programming.",
+    "image": "/portfolio/tree.svg"
+  },
+  "about": {
+    "title": "A little about me",
+    "lines": [
+      "Computer science · Lovely Professional University",
+      "9.58 CGPA    /    150+ LeetCode problems",
+      "C++    Python    Java    React    SQL"
+    ]
+  },
+  "social": {
+    "email": "vishantkataria161@gmail.com",
+    "github": "https://github.com/vishant-kataria",
+    "linkedin": "https://www.linkedin.com/in/vishant-kataria"
+  },
+  "projects": [
+    {
+      "id": "payments",
+      "title": "Payments",
+      "description": "A coffee menu for supporting my work.",
+      "url": "https://payments.vishant.me/",
+      "featured": true
+    },
+    {
+      "id": "os",
+      "title": "Vishant OS",
+      "description": "My website opens as a desktop.",
+      "url": "https://vishant.me/",
+      "featured": true
+    },
+    {
+      "id": "career",
+      "title": "Career Forge",
+      "description": "",
+      "url": "https://careerforgeofficial.streamlit.app/",
+      "featured": false
+    },
+    {
+      "id": "uav",
+      "title": "UAV Digital Twin",
+      "description": "",
+      "url": "https://digital-twin-sih.vercel.app/",
+      "featured": false
+    }
+  ],
+  "photos": [],
+  "interests": [
+    {
+      "id": "chess",
+      "title": "Chess",
+      "description": "School nationals · 1200 rapid"
+    },
+    {
+      "id": "jp",
+      "title": "Japanese",
+      "description": "100+ days on Duolingo"
+    },
+    {
+      "id": "off",
+      "title": "Off screen",
+      "description": "Badminton · Event host · ENFP"
+    }
+  ],
+  "stories": [],
+  "music": [
+    {
+      "id": "song0",
+      "title": "The Nights",
+      "url": ""
+    },
+    {
+      "id": "song1",
+      "title": "The Night We Met",
+      "url": ""
+    },
+    {
+      "id": "song2",
+      "title": "Darkside",
+      "url": ""
+    }
+  ],
+  "sections": [
+    {
+      "id": "about",
+      "hidden": false
+    },
+    {
+      "id": "work",
+      "hidden": false
+    },
+    {
+      "id": "life",
+      "hidden": false
+    },
+    {
+      "id": "notes",
+      "hidden": false
+    },
+    {
+      "id": "guestbook",
+      "hidden": false
+    }
+  ]
+}

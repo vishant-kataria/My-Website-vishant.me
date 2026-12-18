@@ -3,6 +3,7 @@ import { githubLink, queryDatabase } from '../server/database.mjs';
 import { projectLink } from '../projects/links.mjs';
 import { manageApps } from '../server/apps.mjs';
 import { manageStudio, serveWallpaper, wallpaper } from '../server/studio.mjs';
+import { managePortfolio, portfolioImage, portfolioStore } from '../server/portfolio.mjs';
 
 // Compare only editable columns, atomically with the write. No extra grants needed.
 const revision = 'md5(jsonb_build_array(type,name,local_url,deployed_url,project_path,start_cmd,drive_link,screenshot,status,featured,github_url,description,tags)::text)';
@@ -23,6 +24,10 @@ export async function admin(req, res, action, local = false) {
     const {authenticated} = session;
     if(authenticated && action==='wallpaper' && req.method==='GET') return await serveWallpaper(res,sql,req.query.id,true);
     const {reauth, ...data} = req.body || {};
+    if (authenticated && action === 'portfolio-image' && req.method==='GET')
+      return await portfolioImage(res,portfolioStore(sql),req.query.id,true);
+    if (authenticated && action === 'portfolio' && req.method==='POST')
+      return reply(200,await managePortfolio(portfolioStore(sql),data));
     if (authenticated && action === 'studio') return reply(200,await manageStudio(sql,req.method,data));
     if (authenticated && action === 'changes' && req.method==='GET') {
       return reply(200,await sql('SELECT change_id::text AS id,changed_at,operation,previous,published FROM public.app_changes ORDER BY change_id DESC LIMIT 50'));

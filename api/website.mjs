@@ -1,6 +1,7 @@
 import { api, queryDatabase } from '../server/database.mjs';
 import {serveWallpaper} from '../server/studio.mjs';
 import { handleContact } from '../server/contact.mjs';
+import { publicPortfolio } from '../server/portfolio.mjs';
 
 const publicRoutes = new Map([
   ['preview','/api/preview'],
@@ -14,8 +15,10 @@ const publicRoutes = new Map([
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
+  if (['portfolio','portfolio-image','letter'].includes(req.query.action))
+    return publicPortfolio(req,res,req.query.action);
   if(req.method==='GET' && req.query.action==='wallpaper'){
-    try {return await serveWallpaper(res,(q,p)=>queryDatabase(process.env.PROJECTS_READ_DATABASE_URL,q,p),req.query.id)}
+    try {return await serveWallpaper(res,(q,p)=>queryDatabase(process.env.PROJECTS_READ_DATABASE_URL,q,p),req.query.id,false,req.query.size)}
     catch {return res.status(503).end()}
   }
   if (req.method !== 'POST') return res.status(405).end();

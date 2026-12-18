@@ -1,4 +1,4 @@
-type Action = 'auth' | 'projects' | 'project' | 'apps' | 'history' | 'changes' | 'studio'
+type Action = 'auth' | 'projects' | 'project' | 'apps' | 'history' | 'changes' | 'studio' | 'portfolio'
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 export async function adminRequest(action: Action, method: Method, data?: unknown): Promise<unknown> {

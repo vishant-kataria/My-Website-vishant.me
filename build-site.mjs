@@ -12,7 +12,7 @@ await copyFile('index.html', 'dist/index.html');
 await checkTree('desktop', false);
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
 await cp('desktop', 'dist/desktop', { recursive: true, filter: path => !path.endsWith('.ts') });
-for (const dir of ['portfolio', 'projects', 'learnings']) {
+for (const dir of ['admin', 'portfolio', 'projects', 'learnings']) {
   await cp(dir, 'dist/' + dir, { recursive: true, filter: path => !path.endsWith('.d.mts') && !maintenance.has(basename(path)) });
 }
 await checkTree('dist', true);

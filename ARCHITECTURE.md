@@ -14,16 +14,69 @@ For an offline static build no database credentials are needed. Run `npm run typ
                       ↓
              /projects/ → existing owner sign-in and management
 
-- desktop/os.ts owns the app catalog, DOM, window lifecycle, search and preferences. The single active panel can be minimized. Opening a different app replaces its content. At 740px and below, windows fill the screen.
+- desktop/catalog.ts defines the app catalog and reconciles saved preferences. desktop/os.ts handles the DOM, window lifecycle, search and storage. The single active panel can be minimized. Opening a different app replaces its content. At 740px and below, windows fill the screen.
 - desktop/island.ts draws highlights on a transparent canvas aligned to the cover crop. It pauses on background tabs, reduced motion and Meadow. A new image needs its own effect coordinates or a static fallback.
 - desktop/os.css controls layout, hover and responsive styling. index.html holds the shell and templates. The dock and apps are independent of the wallpaper.
 - localStorage key `vishant-os-v1` holds wallpaper, order and hidden app IDs. Apply saves in the current browser. Reset restores defaults after Apply.
 - The project list validates incoming rows at runtime. projects/links.mjs validates public destinations and projects/links.d.mts describes its TypeScript interface. Keep them synchronized. Featured destinations remain available on API failure.
 - /portfolio/, /projects/ and /learnings/ retain their existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
 
-## Adding an application today
+## Neon application catalog
 
-Edit the apps catalog in desktop/os.ts using a stable ID, title, CSS color token, trusted SVG path and destination. External links use HTTPS. For a new window, extend Panel, the click handler and show(). For a new dock favorite, update Favorite, defaults and preference migration, then test existing saved orders and narrow screens. The previous order currently resets if the set of defaults changes. Owner-managed publishing is planned in ROADMAP.md.
+Applied server/permissions/desktop-apps.sql once to the Projects database on 2026-12-18. The migration fails on an existing table. The desktop starts with the bundled catalog and requests published entries on each page load. A failed request leaves the fallback in place. Keep private information out of both catalogs.
+
+The public.desktop_apps table has ten seed entries. The All apps control stays local and hidden from the public query. Use PROJECTS_READ_DATABASE_URL to select only id, name, icon, color, sort_order, visible, pinned, mode and destination ordered by sort_order and id. Row-level security filters hidden entries. Do not use SELECT * with this role.
+
+After server-side authentication, PROJECTS_DATABASE_URL permits administrative reads and writes. Use the current revision in update and delete conditions to detect stale changes. Updates increment revision automatically. Validate destinations in the API and resolve icons from the trusted local library.
+
+## Owner authentication
+
+The public shell at /admin/ contains no private records. It uses desktop/owner-api.ts and the same /projects/api/auth endpoint as Projects. POST checks the password and a fresh authenticator code or unused recovery code. GET returns session state, remaining seconds and a session-bound CSRF token. DELETE signs out the current session or all sessions with {"all":true}. GET /projects/api/history returns the most recent 20 events. Daily cleanup removes events older than 30 days.
+
+Owner v3 sessions expire after 15 minutes without authenticated requests or two hours total. At most six are retained. New login attempts and step-up confirmations share a global budget of 40 in five minutes, plus five per IP in 15 minutes with individual failures cleared on success. Two password checks may run concurrently per process. PostgreSQL consumes each valid time step and each recovery digest once. Never delete consumed factors during normal cleanup.
+
+Authenticated non-GET requests require X-CSRF-Token. Application writes and project deletions also require reauth containing password and a fresh code. Wait for the next code after sign-in. Old v2 cookies do not grant v3 access.
+
+Keep the dashboard on the same origin. The host-only, HttpOnly cookie stays scoped to /projects, including its API routes. Production requires HTTPS. The local server needs a private PROJECTS_ADMIN_SCRYPT verifier for interactive sign-in. Tests use temporary verifiers and mocked sessions. Never pair a test verifier with a production database.
+
+### Activation checklist for 4.1
+
+1. Keep production on its current release until enrollment and the migration are ready. Use an isolated database and separate authenticator entry for preview tests.
+2. In a private terminal run `node "password verification/enroll-mfa.mjs"`. Add a new time-based entry to your authenticator, verify it and store the ten recovery codes separately. Keep the setup key, codes and configuration out of chat, screenshots, source control and browser storage.
+3. Save the generated JSON as the private server variable PROJECTS_ADMIN_MFA alongside PROJECTS_ADMIN_SCRYPT. Use separate credentials from Payments. Missing configuration disables sign-in. To replace lost factors repeat enrollment, replace the variable and redeploy. Configuration changes invalidate existing sessions.
+4. Apply server/permissions/owner-mfa.sql once on the target Projects database after the original roles and schema exist. It creates separate v3 state and leaves the previous release's records alone. Verify grants, cleanup, sign-in, private setup links, a second-factor challenge and sign-out before routing public traffic. Keep previous releases protected. Rolling back to v1.0 also reverts its sign-in protections.
+
+## Owner dashboard and appearance
+
+Run server/permissions/studio.sql once after desktop-apps.sql before enabling the dashboard. It adds a single revisioned settings record, a public view that excludes private images, and a trigger recording application changes. The editor reads the last 50 changes from GET /projects/api/changes. Restoring an app issues a new authenticated write. History retains previous application URLs, so use public destinations only.
+
+The /admin/ console uses desktop/console.ts, manage.ts and studio.ts. GET /projects/api/studio loads the owner library. PATCH requires the revision, full settings, fresh owner confirmation and optionally one upload or removal. POST /api/studio reads only the published view with the public role. The library supports 12 custom WebP images up to 1920 pixels and 500 KiB each. Settings contain metadata only. GET /api/wallpaper?id= reads visible bytes via public_wallpaper_files. GET /projects/api/wallpaper?id= requires an owner session. App rows keep an optional 128px WebP data URL up to 32 KiB alongside the built-in fallback. Visitor photos stay in IndexedDB on their own device. Reset follows owner defaults.
+
+## Application API
+
+| Method and path | Contract |
+| --- | --- |
+| POST /api/apps | Same-origin JSON body `{}`. Returns visible entries in display order without revisions. |
+| GET /projects/api/apps | Owner session required. Includes hidden entries and revision strings. |
+| POST /projects/api/apps | Create a full app record, excluding revision. Returns 201. |
+| PATCH /projects/api/apps | Send id, current revision string and changed fields. Returns the updated record. |
+| DELETE /projects/api/apps | Send id and revision string. Returns the deleted ID. |
+
+Management uses the Projects session cookie. Send writes as same-origin application/json. Refresh on 409 (duplicate ID or stale edit), sign in on 401 and correct invalid fields on 400. The desktop does not send owner credentials to the public route.
+
+Example creation payload for a hidden shortcut
+
+```json
+{"id":"community","name":"Community","icon":"links","color":"lav","sort_order":100,"visible":false,"pinned":false,"mode":"external","destination":"https://example.org/"}
+```
+
+Keep IDs stable. The shared projects/app-schema.mjs validator accepts known icons, colors, window handlers, approved internal pages, HTTPS links and simple mailto addresses. All apps and Customize are reserved. Other built-ins can be hidden instead of deleted. Header links and the independent project directory remain separate from launcher visibility. A hidden built-in may appear in the bundled fallback when offline. Visibility is never authorization.
+
+## Maintaining the bundled catalog
+
+Edit createCatalog in desktop/catalog.ts to update the fallback. The dock keeps All apps and Customize at its ends. Returning visitors retain their wallpaper, relative order and hidden choices for surviving pins. New pins appear last.
+
+For a new window, extend Panel, the click handler and show(). Test changes with `node --test server/catalog.test.mjs` and check narrow screens. Owner-managed publishing is planned in ROADMAP.md.
 
 ## Build and deployment
 
@@ -31,4 +84,4 @@ TypeScript is a pinned development dependency. build-site.mjs runs the compiler 
 
 Before launch, check the island, drawer, keyboard navigation, window controls, wallpaper persistence, mobile overflow, projects and external links. Test preview without modifying owner records. Confirm the production deployment matches the intended Git commit and verify vishant.me. Tag that commit after verification.
 
-For rollback, restore the previous known-good production deployment in Vercel, verify the domain and public API, then revert the offending change in Git before the next release. This release needs no database migration.
+For rollback, restore the previous known-good production deployment in Vercel, verify the domain and public API, then revert the offending change in Git before the next release. The additive owner-mfa.sql and studio.sql migrations were applied on 2026-12-18. Keep their tables intact during rollback.

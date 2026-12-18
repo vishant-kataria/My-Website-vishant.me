@@ -1,4 +1,4 @@
-// Match the centered cover crop of the 3:2 wallpaper at every viewport size.
+// Keep the streams and lights registered to the island as its crop changes.
 const canvas = document.createElement('canvas')
 canvas.id = 'ambience'
 canvas.setAttribute('aria-hidden','true')
@@ -20,8 +20,9 @@ function resize(){
   const ratio=Math.min(devicePixelRatio,1.5)
   canvas.width=Math.round(w*ratio)
   canvas.height=Math.round(h*ratio)
-  const scale=Math.max(canvas.width/1280,canvas.height/(1280/1.5))
-  ctx.setTransform(scale,0,0,scale,(canvas.width-1280*scale)/2,(canvas.height-1280*scale/1.5)/2)
+  const {fit,x,y}=document.body.dataset
+  const scale=(fit==='contain'?Math.min:Math.max)(canvas.width/1280,canvas.height/(1280/1.5))
+  ctx.setTransform(scale,0,0,scale,(canvas.width-1280*scale)*Number(x??50)/100,(canvas.height-1280*scale/1.5)*Number(y??50)/100)
 }
 function tick(now: number){
   frame=requestAnimationFrame(tick)
@@ -59,11 +60,11 @@ function tick(now: number){
 }
 function sync(){
   cancelAnimationFrame(frame)
-  canvas.hidden=reduce.matches || document.hidden || document.body.classList.contains('meadow')
+  canvas.hidden=reduce.matches || document.hidden || (document.body.dataset.wall ?? 'island')!=='island'
   if(!canvas.hidden){resize();frame=requestAnimationFrame(tick)}
 }
 window.addEventListener('resize',sync)
 reduce.addEventListener('change',sync)
 document.addEventListener('visibilitychange',sync)
-new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']})
+new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-wall','data-fit','data-x','data-y']})
 sync()

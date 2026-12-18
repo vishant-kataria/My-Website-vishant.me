@@ -12,11 +12,21 @@ The homepage should be fun to explore while keeping work and contact details eas
 
 Start with the application catalog. The first acceptance test is adding a Discord invitation, pinning it and hiding it again without deploying code.
 
-1. Define stable IDs, title, destination, icon, accent, order, visibility, default pin and launch mode. Seed the catalog from the current apps. Preserve local preferences by ID when new apps appear.
-2. Keep an offline fallback and expose only published entries. Allow approved internal routes and validated HTTPS destinations. Keep privileged routes behind server authorization regardless of visibility.
-3. Build an authenticated editor with preview, publish, change history and rollback. Evaluate admin.vishant.me, session isolation and least-privilege database roles before moving existing owner tools.
-4. Add official wallpaper and icon uploads. Compare R2 and Vercel Blob costs, constrain sizes and formats, decode and re-encode images, and retain a default fallback.
-5. Add welcome text, profile, résumé and default dock editing. Decide whether announcements and privacy-conscious analytics are worth maintaining.
+1. [x] Define the local typed catalog with stable IDs, titles, destinations, icons, colors, order, visibility, default pins and launch modes. Preserve visitor preferences when the catalog changes.
+2. [x] Create and seed public.desktop_apps in Neon. Verify reader visibility and admin writes with rollback.
+3. [x] Build the public and owner application API, validate destinations and connect the desktop with its local fallback.
+4. [x] Share the Projects session with the owner sign-in page at /admin/. Verify expiry and sign-out for both APIs.
+   - [x] 4.1 Implement and locally test authenticator codes, recovery, CSRF, login history, session limits and sensitive action checks.
+   - [x] Completed private enrollment and installed the Neon migrations.
+   - [ ] Owner acceptance check after release: sign in, confirm a sensitive action and sign out.
+5. [x] Design the owner dashboard and navigation. Review the [Figma desktop flow](https://www.figma.com/design/NK6OJNcR5Lv0ua7uspe3ro/?node-id=29-2) and [mobile mockups](https://www.figma.com/design/NK6OJNcR5Lv0ua7uspe3ro/?node-id=29-558). The design prototype simulates publishing. Keep the implementation on the same origin for this release.
+6. [x] Implement the local owner dashboard with app editing, preview, publishing, history, undo, dock controls and wallpaper management.
+7. [x] Local custom icon uploads and on-demand wallpaper storage. Applied studio.sql on 2026-12-18. Revisit object storage if the library grows beyond 12 uploads.
+8. [x] Run release tests and ship v1.1.0.0 through Vercel. Evaluate profile editing and announcements for a later release.
+
+### Future Azure evaluation
+
+Keep Payments isolated. Inventory VM capacity, patching, backups and monitoring before deciding. Rehearse with a separate service account, environment, process, port and staging hostname. Preserve Vercel rewrites, CSP, the Link Tree proxy, cleanup scheduling and origin checks. Replace Vercel-specific IP extraction only after verifying trusted proxy configuration. Test rollback before a DNS cutover.
 
 ## v1.2.0.0 — Visitor personalization
 

@@ -1,3 +1,4 @@
+import { applyIcon, createCatalog, fromPublished, icons, isWebp, launcherIds, reconcile, type App, type AppId, type Panel, type Wallpaper } from './catalog.js'
 import { projectLink } from '../projects/links.mjs'
 import './island.js'
 function $<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -5,10 +6,6 @@ function $<T extends HTMLElement = HTMLElement>(selector: string): T {
   if (!element) throw new Error('Missing desktop element '+selector)
   return element
 }
-type Panel = 'apps' | 'projects' | 'settings'
-type Wallpaper = 'island' | 'meadow'
-type Favorite = 'projects' | 'links' | 'pay' | 'lab'
-interface Preferences { wall: Wallpaper; order: Favorite[]; hidden: Favorite[] }
 interface Project { id: number | string; name: string; type: 'local' | 'deployed'; deployed_url: string | null }
 function isProject(value: unknown): value is Project {
   if (!value || typeof value !== 'object') return false
@@ -18,31 +15,99 @@ function isProject(value: unknown): value is Project {
 }
 const panel = $('#panel'), content = $('#content'), dock = $('nav')
 const mobile = matchMedia('(max-width:740px)')
-const apps = {
-  apps:['All apps','paper','M3 3h5v5H3z M10 3h5v5h-5z M17 3h5v5h-5z M3 10h5v5H3z M10 10h5v5h-5z M17 10h5v5h-5z M3 17h5v5H3z M10 17h5v5h-5z M17 17h5v5h-5z'],
-  projects:['Projects','yellow','M2 4h8l3 3h9v14H2z'],
-  links:['My links','pink','M10 6H7a6 6 0 000 12h3v-3H7a3 3 0 010-6h3z M14 6h3a6 6 0 010 12h-3v-3h3a3 3 0 000-6h-3z M7 10.5h10v3H7z','https://vishant.me/link-tree'],
-  pay:['Payments','mint','M2 4h20v16H2z M5 7v2h14V7z M5 13v4h14v-4z','https://payments.vishant.me/'],
-  lab:['HTML lab','lav','M9 4L1 12l8 8 2-2-6-6 6-6z M15 4l8 8-8 8-2-2 6-6-6-6z','/learnings/'],
-  settings:['Customize','blue','M2 4h20v2H2z M2 11h20v2H2z M2 18h20v2H2z M6 2h3v6H6z M15 9h3v6h-3z M8 16h3v6H8z'],
-  about:['About','pink','M12 2a5 5 0 110 10 5 5 0 010-10M2 22v-3q10-11 20 0v3z','/portfolio/'],
-  resume:['Resume','yellow','M4 2h11l5 5v15H4z M8 11v2h8v-2z M8 16v2h8v-2z',$<HTMLAnchorElement>('#resume').href],
-  email:['Email','mint','M2 4h20v16H2z M4 6v3l8 5 8-5V6l-8 5z','mailto:vishantkataria161@gmail.com'],
-  wall:['Wallpaper','blue','M2 2h20v20H2z M4 18h16l-5-9-5 6-3-3z M6 7a2 2 0 104 0 2 2 0 10-4 0']
-} as const
-type AppId = keyof typeof apps
-const defaults: Preferences = {wall:'island', order:['projects','links','pay','lab'], hidden:[]}
+const fallback = createCatalog($<HTMLAnchorElement>('#resume').href)
+let apps: Record<string,App> = fallback
+let { drawer: drawerIds, favorites } = launcherIds(apps)
+const walls = new Map([
+  ['island',{name:'Island',image:'/desktop/island.png'}],
+  ['meadow',{name:'Meadow',image:'/desktop/meadow.png'}]
+])
+const localId = 'local:photo'
+let defaultWall = 'island'
+let defaults = reconcile(null, favorites)
 const key = 'vishant-os-v1'
 let prefs = defaults, minimized = false
 let lastFocus: HTMLElement | undefined
+let restorePreview: (()=>void) | undefined
 let active: Panel | null = null
-try {
-  const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Preferences | null
-  if (saved && ['island','meadow'].includes(saved.wall) && Array.isArray(saved.hidden) &&
-    Array.isArray(saved.order) && [...saved.order].sort().join('|') === [...defaults.order].sort().join('|') &&
-    saved.order.every(id => defaults.order.includes(id))) prefs = saved
-} catch {}
-function paint(wall: Wallpaper) { document.body.classList.toggle('meadow',wall === 'meadow') }
+let saved: unknown
+try { saved = JSON.parse(localStorage.getItem(key) ?? 'null') } catch {}
+prefs = reconcile(saved, favorites)
+function refreshPreferences() {
+  const ids = launcherIds(apps)
+  drawerIds = ids.drawer
+  favorites = ids.favorites
+  defaults = reconcile(null, favorites,defaultWall)
+  prefs = reconcile(saved, favorites,defaultWall,[...walls.keys()])
+  paint(prefs.wall)
+  renderDock()
+  mark()
+  if(active === 'apps') content.querySelector('input')?.dispatchEvent(new Event('input'))
+}
+async function loadCatalog(){
+  try {
+    const response = await fetch('/api/apps',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(6000)})
+    if(!response.ok) return
+    apps = fromPublished(await response.json(),fallback)
+  } catch { return } // Keep the bundled catalog when offline.
+  refreshPreferences()
+}
+async function loadStudio(){
+  try {
+    const response=await fetch('/api/studio',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)})
+    if(!response.ok) return
+    const {settings:s,wallpapers}=await response.json()
+    for(const w of wallpapers) {
+      if(w?.visible===true && typeof w.id==='string' && w.id!==localId && !walls.has(w.id) &&
+        typeof w.name==='string' && (isWebp(w.image) ||
+          (/^wall-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(w.id) && w.image==='/api/wallpaper?id='+w.id))) {
+        walls.set(w.id,{name:w.name,image:w.image})
+      }
+    }
+    if(walls.has(s.wall)) defaultWall=s.wall
+    const limit=(n:number,min:number,max:number,fallback:number)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback
+    const {body}=document
+    body.dataset.fit=body.style.backgroundSize=s.fit==='contain'?'contain':'cover'
+    body.dataset.x=String(limit(s.x,0,100,50))
+    body.dataset.y=String(limit(s.y,0,100,50))
+    body.style.backgroundPosition=body.dataset.x+'% '+body.dataset.y+'%'
+    body.dataset.position=['top','left','right','bottom'].includes(s.position)?s.position:'bottom'
+    dock.style.setProperty('--size',limit(s.size,28,86,64)+'px')
+    dock.style.setProperty('--gap',limit(s.gap,4,36,24)+'px')
+    for(const key of ['labels','zoom','dim','floating']) dock.classList.toggle(key,s[key]===true)
+    panel.removeAttribute('style')
+    refreshPreferences()
+  } catch { /* The desktop works with bundled artwork offline. */ }
+}
+function photoStore(photo?: string|null): Promise<string|undefined>{
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('vishant-desktop',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('photos')
+    open.onerror=open.onblocked=()=>reject(Error('Storage unavailable'))
+    open.onsuccess=()=>{
+      const db=open.result
+      const transaction=db.transaction('photos',photo===undefined?'readonly':'readwrite')
+      const store=transaction.objectStore('photos')
+      const request=photo===null?store.delete(localId):photo?store.put(photo,localId):store.get(localId)
+      transaction.oncomplete=()=>resolve(request.result)
+      transaction.onabort=()=>reject(transaction.error)
+      db.close()
+    }
+  })
+}
+async function loadPhoto(){
+  try{
+    const image=await photoStore()
+    if(image && /^data:image\/(webp|png);base64,[a-z0-9+/]+=*$/i.test(image)){
+      walls.set(localId,{name:'My photo',image})
+      refreshPreferences()
+    }
+  }catch{ /* Storage may be disabled in private browsing. */ }
+}
+function paint(wall: Wallpaper) {
+  document.body.dataset.wall=wall
+  document.body.style.backgroundImage='url("'+walls.get(wall)!.image+'")'
+}
 function node<K extends keyof HTMLElementTagNameMap>(tag: K,text?: string,cls?: string) {
   const el = document.createElement(tag)
   if (text) el.textContent = text
@@ -57,17 +122,20 @@ function link(text: string,url: string,cls?: string) {
 }
 function tile(id: AppId) {
   const el = node('span','','tile')
-  el.style.setProperty('--color','var(--'+apps[id][1]+')')
+  el.style.setProperty('--color','var(--'+apps[id].color+')')
   // Only static, locally defined paths are inserted here.
-  el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="'+(id==='settings'?'nonzero':'evenodd')+'" d="'+apps[id][2]+'"/></svg>'
+  el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="'+(id==='settings'?'nonzero':'evenodd')+'" d="'+icons[apps[id].icon]+'"/></svg>'
+  applyIcon(el,apps[id].icon_image)
   return el
 }
 function shortcut(id: AppId) {
-  const [name,,,url]: readonly [string,string,string,string?] = apps[id]
-  const el = url ? link('',url) : node('button')
+  const app = apps[id]
+  const { name } = app
+  const el = app.mode === 'window' ? node('button') : link('',app.url)
   el.className = 'launch'
-  if (!url) el.dataset.app = id==='wall'?'settings':id
+  if (app.mode === 'window') el.dataset.app = app.panel
   el.setAttribute('aria-label',name)
+  el.title=name
   el.append(tile(id),node('span',name,'caption'))
   return el
 }
@@ -75,6 +143,16 @@ function renderDock() {
   const pinned: AppId[]=['apps',...prefs.order.filter(id=>!prefs.hidden.includes(id)),'settings']
   dock.replaceChildren(...pinned.map(shortcut))
 }
+const side=()=>['left','right'].includes(document.body.dataset.position??'')
+new ResizeObserver(()=>{
+  document.body.style.setProperty('--dock-width',dock.offsetWidth+'px')
+  document.body.style.setProperty('--dock-height',dock.offsetHeight+'px')
+}).observe(dock)
+dock.addEventListener('wheel',event=>{
+  if(side() || !event.deltaY || event.deltaX || event.ctrlKey || dock.scrollWidth<=dock.clientWidth) return
+  event.preventDefault()
+  dock.scrollLeft+=event.deltaY
+},{passive:false})
 function mark() {
   for(const el of dock.querySelectorAll<HTMLElement>(".launch")) {
     if(active && el.dataset.app===active) el.setAttribute('aria-current','true')
@@ -123,13 +201,13 @@ function show(id: Panel,trigger: HTMLElement) {
     paint(prefs.wall)
     panel.dataset.view = id
     content.replaceChildren()
-    $('#title').textContent = id==='projects'?'Projects.exe':apps[id][0]
+    $('#title').textContent = id==='projects'?'Projects.exe':fallback[id].name
     $('#max').hidden = id!=='projects'
     if(id==='apps') drawer()
-    if(id==='settings') settings()
+    if(id==='settings') void settings()
     if(id==='projects') projects()
     content.scrollTop = 0
-  }
+  } else if(id==='settings') restorePreview?.()
   active = id
   minimized = panel.hidden = $('#shade').hidden = false
   mark()
@@ -157,16 +235,20 @@ document.addEventListener('keydown',e=>{
   }
 })
 const handle=$('#handle')
+function placePanel(left:number,top:number){
+  const bounds=$('main').getBoundingClientRect()
+  const halfWidth=panel.offsetWidth/2, halfHeight=panel.offsetHeight/2
+  panel.style.left=Math.max(bounds.left+halfWidth,Math.min(bounds.right-halfWidth,left))+'px'
+  panel.style.top=Math.max(bounds.top+halfHeight,Math.min(bounds.bottom-halfHeight,top))+'px'
+}
+new ResizeObserver(()=>{
+  if(!panel.hidden && panel.style.left) placePanel(panel.offsetLeft,panel.offsetTop)
+}).observe(panel)
 handle.onpointerdown=e=>{
   if(mobile.matches || !(e.target instanceof Element) || e.target.closest('button,a') || e.button!==0) return
   const dx=e.clientX-panel.offsetLeft, dy=e.clientY-panel.offsetTop
   handle.setPointerCapture(e.pointerId)
-  handle.onpointermove=event=>{
-    const rect=panel.getBoundingClientRect()
-    const offsetX=panel.offsetLeft-rect.left, offsetY=panel.offsetTop-rect.top
-    panel.style.left=Math.max(offsetX,Math.min(innerWidth-rect.width+offsetX,event.clientX-dx))+'px'
-    panel.style.top=Math.max(50+offsetY,Math.min(innerHeight-rect.height+offsetY,event.clientY-dy))+'px'
-  }
+  handle.onpointermove=event=>placePanel(event.clientX-dx,event.clientY-dy)
 }
 handle.onlostpointercapture=()=>handle.onpointermove=null
 window.addEventListener('resize',()=>panel.removeAttribute('style'))
@@ -178,28 +260,87 @@ function drawer(){
   grid.id='grid'
   content.append(search,grid)
   const filter=()=>{
-    grid.replaceChildren(...(Object.keys(apps) as AppId[]).filter(id=>id!=='apps' && apps[id][0].toLowerCase().includes(search.value.trim().toLowerCase())).map(shortcut))
+    grid.replaceChildren(...drawerIds.filter(id=>apps[id].name.toLowerCase().includes(search.value.trim().toLowerCase())).map(shortcut))
     if(!grid.children.length) grid.textContent='No apps found.'
   }
   search.oninput=filter
   filter()
 }
-function settings(){
+async function settings(){
+  restorePreview=undefined
+  const loading=node('p','Loading preferences…')
+  content.append(loading)
+  await ready
+  if(!loading.isConnected) return
+  loading.remove()
   content.append($<HTMLTemplateElement>('#settingsView').content.cloneNode(true))
   let draft = structuredClone(prefs)
-  const list=$('#favorites')
-  function draw(){
-    paint(draft.wall)
-    for (const el of content.querySelectorAll<HTMLElement>('[data-wall]')) {
+  const list=$('#favorites'), choices=$('.choices'), photo=$<HTMLInputElement>('#photo')
+  const apply=$<HTMLButtonElement>('#apply'), reset=$<HTMLButtonElement>('#reset'), status=$('#photoStatus')
+  let pendingPhoto='', resetRequested=false, wallSelected=false, orderChanged=false, forgetPhoto=false
+  const forget=node('button','Remove my photo','btn')
+  status.before(forget)
+  forget.onclick=()=>{
+    forgetPhoto=true
+    pendingPhoto=''
+    if(draft.wall===localId){draft.wall=resetRequested || prefs.wall===localId?defaultWall:prefs.wall;wallSelected=false}
+    status.textContent='Apply to remove your photo from this browser.'
+    drawChoices()
+  }
+  function preview(){
+    if(draft.wall===localId && pendingPhoto){
+      document.body.dataset.wall=localId
+      document.body.style.backgroundImage='url("'+pendingPhoto+'")'
+    } else paint(draft.wall)
+    for(const el of choices.querySelectorAll<HTMLElement>('[data-wall]')){
       el.setAttribute('aria-pressed',String(el.dataset.wall===draft.wall))
-      el.onclick=()=>{draft.wall=el.dataset.wall==='meadow'?'meadow':'island';draw()}
     }
+  }
+  restorePreview=preview
+  function drawChoices(){
+    const options=new Map(walls)
+    if(forgetPhoto) options.delete(localId)
+    if(pendingPhoto) options.set(localId,{name:'My photo',image:pendingPhoto})
+    forget.hidden=!options.has(localId)
+    choices.replaceChildren()
+    for(const [id,{name,image}] of options){
+      const button=node('button',name+(id===defaultWall?' · Default':''))
+      button.dataset.wall=id
+      button.style.backgroundImage='url("'+image+'")'
+      button.onclick=()=>{draft.wall=id;wallSelected=true;preview()}
+      choices.append(button)
+    }
+    preview()
+  }
+  photo.onchange=async()=>{
+    const file=photo.files?.[0]
+    if(!file) return
+    apply.disabled=reset.disabled=photo.disabled=true
+    try{
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>12*1024*1024) throw Error()
+      const bitmap=await createImageBitmap(file)
+      const scale=Math.min(1,2560/Math.max(bitmap.width,bitmap.height))
+      const canvas=node('canvas')
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+      canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height)
+      bitmap.close()
+      if(!photo.isConnected || panel.inert) return
+      pendingPhoto=canvas.toDataURL('image/webp',.9)
+      draft.wall=localId
+      wallSelected=true
+      drawChoices()
+      status.textContent='Select Apply to save your photo in this browser.'
+    }catch{status.textContent='Choose a readable JPEG, PNG or WebP file up to 12 MB.'}
+    finally{apply.disabled=reset.disabled=photo.disabled=false;photo.value=''}
+  }
+  function draw(){
     list.replaceChildren()
     draft.order.forEach((id,i)=>{
-      const row=node('div'), label=node('label',apps[id][0]), check=node('input')
+      const row=node('div'), label=node('label',apps[id].name), check=node('input')
       check.type='checkbox'
       check.checked=!draft.hidden.includes(id)
-      check.onchange=()=>{draft.hidden=check.checked?draft.hidden.filter(v=>v!==id):[...draft.hidden,id]}
+      check.onchange=()=>{orderChanged=true;draft.hidden=check.checked?draft.hidden.filter(v=>v!==id):[...draft.hidden,id]}
       label.prepend(check)
       row.append(label)
       row.draggable=true
@@ -209,7 +350,7 @@ function settings(){
       for (const step of [-1,1]) {
         const b=node('button',step<0?'←':'→')
         b.disabled=!draft.order[i+step]
-        b.setAttribute('aria-label','Move '+apps[id][0]+(step<0?' earlier':' later'))
+        b.setAttribute('aria-label','Move '+apps[id].name+(step<0?' earlier':' later'))
         b.onclick=()=>move(i,i+step)
         row.append(b)
       }
@@ -218,17 +359,40 @@ function settings(){
   }
   function move(from: number,to: number){
     if(from<0 || from===to) return
+    orderChanged=true
     draft.order.splice(to,0,draft.order.splice(from,1)[0])
     draw()
     list.children[to].querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
   }
-  $('#reset').onclick=()=>{draft=structuredClone(defaults);draw()}
-  $('#apply').onclick=()=>{
+  reset.onclick=()=>{
+    draft=structuredClone(defaults)
+    resetRequested=true
+    wallSelected=orderChanged=false
+    forgetPhoto=false
+    pendingPhoto=''
+    status.textContent='Apply to follow the site defaults.'
+    drawChoices()
+    draw()
+  }
+  apply.onclick=async()=>{
+    if(pendingPhoto && draft.wall===localId) walls.set(localId,{name:'My photo',image:pendingPhoto})
+    else if(forgetPhoto) walls.delete(localId)
     prefs=draft
-    try{localStorage.setItem(key,JSON.stringify(prefs))}catch{alert('Changes apply to this tab only. Browser storage is unavailable.')}
+    const overrides=resetRequested || !saved || typeof saved!=='object'?{}:{...saved}
+    if(forgetPhoto && 'wall' in overrides && overrides.wall===localId) delete overrides.wall
+    if(wallSelected) Object.assign(overrides,{wall:draft.wall})
+    if(orderChanged) Object.assign(overrides,{order:draft.order,hidden:draft.hidden})
+    saved=overrides
     renderDock()
     closeWindow()
+    try{
+      if(pendingPhoto && draft.wall===localId) await photoStore(pendingPhoto)
+      else if(forgetPhoto) await photoStore(null)
+      if(Object.keys(overrides).length) localStorage.setItem(key,JSON.stringify(overrides))
+      else localStorage.removeItem(key)
+    }catch{alert('Changes apply to this tab only. Browser storage is unavailable.')}
   }
+  drawChoices()
   draw()
 }
 async function projects(){
@@ -236,8 +400,10 @@ async function projects(){
   const search=$<HTMLInputElement>('#content input'), featured=$('#featured'), directory=$('#directory')
   let rows: Project[]=[], status='Loading projects…'
   for(const id of ['links','pay'] as const){
+    const app = apps[id]
+    if (app?.mode !== 'external') continue
     const card=node('article')
-    card.append(tile(id),node('h2',apps[id][0]),node('p',id==='links'?'My profiles and socials in one place.':'A quick way to pay me online.'),link('Open site ↗',apps[id][3],'btn'))
+    card.append(tile(id),node('h2',app.name),node('p',id==='links'?'My profiles and socials in one place.':'A quick way to pay me online.'),link('Open site ↗',app.url,'btn'))
     featured.append(card)
   }
   const filter=()=>{
@@ -280,5 +446,6 @@ function clock(){
 }
 paint(prefs.wall)
 renderDock()
+const ready=Promise.all([loadCatalog(),loadStudio(),loadPhoto()])
 clock()
 setInterval(clock,10000)

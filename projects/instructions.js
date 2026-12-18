@@ -1,4 +1,5 @@
 import { projectLink } from './links.mjs';
+import { adminRequest } from '../desktop/owner-api.js';
 
 async function api(action, data = {}) {
   const response = await fetch('/api/' + action, {
@@ -29,15 +30,10 @@ async function init() {
 
   const loading = document.getElementById('loading');
   try {
-    const response = await fetch('/projects/api/project', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: Number(id) })
-    });
-    if (response.ok) project = await response.json();
-    else if (response.status !== 401) throw Error();
-    loading.textContent = response.ok ? '' : 'Local setup links are private. Administrators can sign in from the Projects page.';
-  } catch {
-    loading.textContent = 'Could not load private setup links.';
+    project = await adminRequest('project','POST',{id:Number(id)});
+    loading.textContent = '';
+  } catch (error) {
+    loading.textContent = error.status === 401 ? 'Local setup links are private. Administrators can sign in from the Projects page.' : 'Could not load private setup links.';
   }
   document.getElementById('content').style.display = 'block';
 

@@ -1,3 +1,5 @@
+import { adminRequest } from '../desktop/owner-api.js'
+
 async function api(action, data = {}) {
   const response = await fetch('/api/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
@@ -6,23 +8,13 @@ async function api(action, data = {}) {
   return response.json();
 }
 
-async function adminRequest(action, method, data) {
-  const response = await fetch('/projects/api/' + action, {
-    signal: AbortSignal.timeout(20000),
-    method, headers: data ? {'Content-Type':'application/json'} : {},
-    body: data ? JSON.stringify(data) : undefined
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) throw Object.assign(new Error(result?.error || 'Could not confirm the request.'), {status:response.status});
-  return result;
-}
 async function sessionActive() {
   return (await adminRequest('auth','GET')).authenticated;
 }
 function loadProjects() { return api('projects'); }
 function addProject(data) { return adminRequest('projects','POST',data); }
 function updateProject(id,data) { return adminRequest('projects','PATCH',{...data,id}); }
-function deleteProject(id,revision) { return adminRequest('projects','DELETE',{id,revision}); }
+function deleteProject(id,revision,reauth) { return adminRequest('projects','DELETE',{id,revision,reauth}); }
 const list = document.getElementById("project-list");
 const emptyState = document.getElementById("empty-state");
 const loadingState = document.getElementById("loading-state");
@@ -39,6 +31,7 @@ const modalCloseBtn = document.getElementById("modal-close");
 // Password modal refs
 const pwdOverlay = document.getElementById("pwd-overlay");
 const pwdInput = document.getElementById("pwd-input");
+const pwdCode = document.getElementById("pwd-code");
 const pwdError = document.getElementById("pwd-error");
 const pwdConfirm = document.getElementById("pwd-confirm");
 const pwdCancel = document.getElementById("pwd-cancel");
@@ -56,30 +49,42 @@ async function askPassword(message, expired = false) {
       return false;
     }
   }
+  return promptCredentials(message);
+}
+
+function promptCredentials(message, reauth = false) {
+  if (pwdOverlay.style.display === 'flex') return Promise.resolve(false);
   return new Promise((resolve) => {
-    pwdMessage.textContent = message || "Enter password to continue:";
-    pwdInput.value = "";
+    pwdMessage.textContent = message || "Sign in to continue.";
+    pwdInput.value = pwdCode.value = "";
     pwdError.style.display = "none";
     pwdInput.classList.remove("pwd-shake");
     pwdOverlay.style.display = "flex";
     setTimeout(() => pwdInput.focus(), 50);
 
     function cleanup() {
-      pwdInput.value = '';
+      pwdInput.value = pwdCode.value = '';
       pwdOverlay.style.display = "none";
       pwdConfirm.removeEventListener("click", onConfirm);
       pwdCancel.removeEventListener("click", onCancel);
       pwdClose.removeEventListener("click", onCancel);
       pwdInput.removeEventListener("keydown", onKeydown);
+      pwdCode.removeEventListener("keydown", onKeydown);
     }
 
     async function onConfirm() {
       if (pwdConfirm.disabled) return;
+      if (!pwdInput.reportValidity() || !pwdCode.reportValidity()) return;
       pwdConfirm.disabled = true;
-      const pwd = pwdInput.value;
       try {
-        await adminRequest('auth','POST',{password:pwd});
-        pwdInput.value = '';
+        const credentials = {password:pwdInput.value,code:pwdCode.value};
+        if (reauth) {
+          cleanup();
+          resolve(credentials);
+          return;
+        }
+        const result = await adminRequest('auth','POST',credentials);
+        if (!result.authenticated) throw Error('Sign-in failed. Please try again.');
         cleanup();
         resolve(true);
       } catch (error) {
@@ -88,7 +93,7 @@ async function askPassword(message, expired = false) {
         pwdInput.classList.remove("pwd-shake");
         void pwdInput.offsetWidth; // force reflow for re-trigger
         pwdInput.classList.add("pwd-shake");
-        pwdInput.value = "";
+        pwdInput.value = pwdCode.value = "";
         pwdInput.focus();
       } finally { pwdConfirm.disabled = false; }
     }
@@ -108,6 +113,7 @@ async function askPassword(message, expired = false) {
     pwdCancel.addEventListener("click", onCancel);
     pwdClose.addEventListener("click", onCancel);
     pwdInput.addEventListener("keydown", onKeydown);
+    pwdCode.addEventListener("keydown", onKeydown);
   });
 }
 
@@ -258,7 +264,7 @@ function closeModal() {
 // ── Event listeners ──────────────────────────────────
 
 addBtn.addEventListener("click", async () => {
-  const ok = await askPassword("Enter password to add a project:");
+  const ok = await askPassword("Sign in to add a project.");
   if (!ok) return;
   openModal(null);
 });
@@ -346,7 +352,7 @@ list.addEventListener("click", async (e) => {
 
   if (e.target.classList.contains("edit-btn")) {
     e.stopPropagation();
-    if (!await askPassword("Enter password to edit this project:")) return;
+    if (!await askPassword("Sign in to edit this project.")) return;
     try {
       openModal(await adminRequest('project','POST',{id:Number(id)}));
     } catch (error) {
@@ -356,12 +362,14 @@ list.addEventListener("click", async (e) => {
 
   if (e.target.classList.contains("delete-btn")) {
     e.stopPropagation();
-    const ok = await askPassword("Enter password to delete this project:");
+    const ok = await askPassword("Sign in to delete this project.");
     if (!ok) return;
     try {
       const project = await adminRequest('project','POST',{id:Number(id)});
       if (!window.confirm(`Are you sure you want to delete “${project.name}”?`)) return;
-      await deleteProject(Number(id),project.revision);
+      const reauth = await promptCredentials('To delete “' + project.name + '”, enter your password and a fresh code. If you just signed in, wait for the next code or use an unused recovery code.', true);
+      if (!reauth) return;
+      await deleteProject(Number(id),project.revision,reauth);
       projectStatus.textContent = 'Project deleted.';
       await render();
     } catch (error) {

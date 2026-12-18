@@ -1,0 +1,32 @@
+body.console{background:var(--paper);overflow:auto;height:auto;display:block;padding:0}
+.mast,#sections,.overview,.change{display:flex;gap:18px;align-items:center}
+.mast{background:var(--ink);color:var(--paper);padding:18px 3%;flex-wrap:wrap}
+.mast .brand{color:var(--yellow)}.mast small{color:var(--mint);margin:0 0 0 auto}
+.mast button{color:var(--pink)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100dvh - 62px)}
+#sections{background:#f1e6cd;flex-direction:column;padding:32px 12px;align-items:stretch;border-right:var(--line);gap:8px}
+#sections button{text-align:left;padding:13px 10px;border:2px solid transparent;font-size:17px}
+#sections button[aria-current],#sections button:hover{border-color:var(--ink);background:var(--yellow);box-shadow:3px 3px;border-radius:7px}
+#workspace{width:100%;max-width:1500px;margin:0 auto;padding:clamp(16px,3vw,48px);min-width:0}
+#workspace h1{font-size:clamp(27px,3.2vw,48px);line-height:1.1;margin-bottom:16px}
+#notice:not(:empty){background:var(--pink);padding:10px}
+.owner-confirm{background:var(--paper);border:var(--line);border-radius:12px;box-shadow:6px 6px;color:var(--ink);width:min(440px,95%);padding:28px}
+.owner-confirm::backdrop{background:#201935ac}
+.owner-confirm button+button{margin-left:18px}
+.overview{display:grid;grid-template-columns:1.6fr 1fr;margin:28px 0}
+.overview img,.summary,.change,.pinned-app{border:var(--line);box-shadow:var(--shadow);border-radius:12px;background:#fffdf5}
+.overview img{width:100%;aspect-ratio:1.6;object-fit:cover}
+.summary{align-self:stretch;display:grid;align-content:space-evenly;padding:22px;gap:13px}
+.summary div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.summary strong{font:900 26px monospace}.summary button{background:var(--mint)}
+.pinned-list{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}
+.pinned-app{padding:18px;flex:1;min-width:122px;overflow-wrap:anywhere}
+.change{padding:15px;margin:16px 0;overflow-wrap:anywhere;flex-wrap:wrap}
+.change span{flex:1;min-width:150px}
+.change time{font-size:14px;display:block}
+@media(max-width:960px){
+.layout{display:block}#sections{flex-direction:row;overflow:auto;border:0;border-bottom:var(--line);padding:10px}
+#sections button{flex:none;padding:8px;font-size:15px}
+.mast{font-size:14px;gap:12px}.mast .brand{font-size:12px}
+}
+@media(max-width:700px){.overview{grid-template-columns:1fr}.mast small{display:block}.mast a[target]{margin-right:auto}}

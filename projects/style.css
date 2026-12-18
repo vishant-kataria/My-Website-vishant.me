@@ -421,9 +421,13 @@ button:disabled { cursor: wait; opacity: .7; }
 
 .pwd-input-wrap {
   position: relative;
+  display: grid;
+  gap: 14px;
+  font-size: 0.875rem;
 }
 
 .pwd-input-wrap input {
+  margin-top: 6px;
   width: 100%;
   padding: 10px 14px;
   border: 2px solid var(--border-input);

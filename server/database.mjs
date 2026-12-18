@@ -1,4 +1,5 @@
 import { projectLink } from '../projects/links.mjs';
+import { publishedApps } from './apps.mjs';
 
 export async function queryDatabase(databaseUrl, query, params = []) {
   if (!databaseUrl) throw Error('Missing database configuration');
@@ -18,6 +19,12 @@ export async function api(path, data) {
     : process.env.PROJECTS_READ_DATABASE_URL;
   const sql = (query, params) => queryDatabase(databaseUrl, query, params);
   switch (path) {
+    case '/api/studio': {
+      const row=(await sql('SELECT settings,wallpapers FROM public.published_studio',[]))[0];
+      return {...row,wallpapers:row.wallpapers.map(w=>({...w,image:'/api/wallpaper?id='+w.id}))};
+    }
+    case '/api/apps':
+      return publishedApps(sql);
     case '/api/projects':
     case '/api/project': {
       const single = path === '/api/project';

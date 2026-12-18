@@ -8,7 +8,8 @@ const connection = process.env.DATABASE_URL;
 const endpoint = new URL(connection);
 if (!endpoint.hostname.endsWith('.neon.tech')) throw Error('Expected a Neon database');
 
-import { api } from './server/database.mjs';
+import { api,queryDatabase } from './server/database.mjs';
+import {serveWallpaper} from './server/studio.mjs';
 import { handleContact } from './server/contact.mjs';
 
 import { admin } from './password verification/admin.mjs';
@@ -20,12 +21,17 @@ http.createServer(async (req, res) => {
   res.setHeader('X-Frame-Options','DENY');
   if (req.headers.host !== address) return res.writeHead(403).end();
   const path = new URL(req.url, origin).pathname;
+  req.query=Object.fromEntries(new URL(req.url,origin).searchParams);
+  if(path==='/api/wallpaper' && req.method==='GET'){
+    try{return await serveWallpaper(res,(q,p)=>queryDatabase(process.env.PROJECTS_READ_DATABASE_URL,q,p),req.query.id)}
+    catch{return res.writeHead(503).end()}
+  }
   if (path === '/project' || path === '/project/') return res.writeHead(302,{Location:'/projects/'}).end();
   if (path.startsWith('/projects/api/')) {
     let body = '';
     for await (const chunk of req) {
       body += chunk.toString('latin1');
-      if (body.length > 16384) return res.writeHead(413).end();
+      if (body.length > (path==='/projects/api/studio'?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
     }
     try { req.body = body ? JSON.parse(Buffer.from(body,'latin1').toString('utf8')) : {}; }
     catch { return res.writeHead(400).end(); }
@@ -50,7 +56,7 @@ http.createServer(async (req, res) => {
     } catch { res.writeHead(400).end('Request failed'); }
     return;
   }
-  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:desktop|projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
+  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:admin|desktop|projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
   if (!extname(path) && !path.endsWith('/')) return res.writeHead(302,{Location:path+'/'}).end();
   const file = path.endsWith('/') ? path+'index.html' : path;
   try {

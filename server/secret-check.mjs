@@ -14,6 +14,12 @@ function configuredSecrets() {
         const password = new URL(value).password;
         values.push(password, decodeURIComponent(password));
       } catch { /* Still check the complete value. */ }
+    } else if (key === 'PROJECTS_ADMIN_MFA') {
+      values.push(value);
+      try {
+        const secret = JSON.parse(value)?.secret;
+        if (typeof secret === 'string') values.push(secret);
+      } catch {}
     } else if (/^(CRON_SECRET|PROJECTS_ADMIN_SCRYPT|PROJECTS_ADMIN_PASSWORD_HASH)$/.test(key)) {
       values.push(value);
     }

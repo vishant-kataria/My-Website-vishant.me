@@ -1,7 +1,10 @@
-import { api } from '../server/database.mjs';
+import { api, queryDatabase } from '../server/database.mjs';
+import {serveWallpaper} from '../server/studio.mjs';
 import { handleContact } from '../server/contact.mjs';
 
 const publicRoutes = new Map([
+  ['studio','/api/studio'],
+  ['apps', '/api/apps'],
   ['projects', '/api/projects'],
   ['project', '/api/project'],
   ['days', '/api/days'],
@@ -10,6 +13,10 @@ const publicRoutes = new Map([
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
+  if(req.method==='GET' && req.query.action==='wallpaper'){
+    try {return await serveWallpaper(res,(q,p)=>queryDatabase(process.env.PROJECTS_READ_DATABASE_URL,q,p),req.query.id)}
+    catch {return res.status(503).end()}
+  }
   if (req.method !== 'POST') return res.status(405).end();
   if (req.query.action === 'contact') return handleContact(req, res);
   if (req.headers.origin !== 'https://' + req.headers.host ||

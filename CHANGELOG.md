@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1.0.0 — 2026-12-18
+
+- Added custom app icons with a built-in fallback and expanded the wallpaper library to 12 images, fetched individually.
+
+- Added the owner overview, application editor, pin and visibility controls, change history and undo.
+- Added dock presets, size and position controls, wallpaper upload and visibility, and local visitor photos. Publishing requires a fresh owner confirmation.
+
+- Added /admin/ sign-in, session countdown, recent activity and sign-out across devices shared with Projects and application management.
+- Implemented authenticator and one-time recovery codes, server-side replay prevention, CSRF checks, additional verification for sensitive writes and shared rate limits. Production enrollment and database migration are pending.
+
+- Created and seeded the Neon application table with restricted access and revision tracking.
+- Connected the desktop to the public application API with a bundled fallback. Added owner-only list, create, edit and delete operations under the existing Projects session.
+
+- Centralized the app drawer and dock definitions in a typed local catalog. Changes to default pins preserve existing visitor preferences.
+
 ## v1.0.0.0 — 2026-12-18
 
 - Replaced the landing page with Vishant OS, a retro desktop with a searchable drawer and customizable dock.

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/desktop/os.css">
 <script type="module" src="/desktop/os.js"></script>
 </head>
-<body>
+<body class="desktop" data-position="bottom">
 <header><a class="brand" href="/">V! OS</a>
 <button data-app="apps">All apps</button><button data-app="settings">Customize</button>
 <a class="projects" href="/projects/" data-app="projects">Projects</a>
@@ -29,7 +29,7 @@
 <div class="bar" id="handle"><span id="title"></span><button id="min" aria-label="Minimize">−</button><a id="max" aria-label="Full projects page" href="/projects/">□</a><button id="close" aria-label="Close">×</button></div>
 <div id="content"></div>
 </section>
-<nav aria-label="Dock"></nav>
+<nav class="zoom" aria-label="Dock"></nav>
 <template id="projectView">
 <div class="row"><h2>My projects</h2><input type="search" placeholder="Search projects…" aria-label="Search projects"></div>
 <h3>Featured</h3><div id="featured"></div>
@@ -37,8 +37,9 @@
 <a class="more" href="/projects/">Open full page ↗</a>
 </template>
 <template id="settingsView">
-<h2>Wallpaper</h2><div class="choices">
-<button data-wall="island">Island · Default</button><button data-wall="meadow">Meadow</button></div>
+<h2>Wallpaper</h2><div class="choices"></div>
+<label class="photo">Use a photo from this device <input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p id="photoStatus" role="status">Your photo stays in this browser.</p>
 <h2>Dock favorites</h2><p>Drag to reorder or use the arrow buttons. Uncheck to hide.</p>
 <div id="favorites"></div>
 <div class="row"><small id="storage">Preferences stay in this browser</small><button id="reset" class="btn">Reset</button><button class="btn" id="apply">Apply</button></div>

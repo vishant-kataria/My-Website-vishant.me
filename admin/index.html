@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Owner sign-in · Vishant OS</title>
+<link rel="stylesheet" href="/desktop/os.css">
+<style>
+body:not(.console) {overflow:auto;display:grid;place-items:center;padding:20px}
+.window {position:relative;width:min(420px,100%);margin:auto}
+.bar {background:var(--mint);justify-content:space-between}
+.bar a {margin-left:auto}
+#gate main {padding:24px}
+#gate input,.owner-confirm input {display:block;width:100%;min-width:0;padding:12px;border:var(--line);border-radius:8px;margin:8px 0 18px}
+button:disabled {opacity:.6}
+#status {margin-top:18px}
+#signed {display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+#signed button {text-decoration:underline}
+details {width:100%;font-size:15px}
+summary {cursor:pointer}
+#history {max-height:160px;overflow:auto;padding-left:20px}
+</style>
+<link rel="stylesheet" href="/desktop/console.css">
+<link rel="stylesheet" href="/desktop/manage.css">
+<link rel="stylesheet" href="/desktop/studio.css">
+<script type="module" src="/desktop/owner.js"></script>
+</head>
+<body>
+<section id="gate" class="window">
+<div class="bar">owner.exe<a href="/" aria-label="Back to desktop">×</a></div>
+<main>
+<h1>Owner access</h1>
+<form hidden method="post">
+<p>Use your Projects password and a fresh code. Sessions expire after 15 minutes idle or two hours total.</p>
+<label>Password<input required type="password" autocomplete="current-password" maxlength="200"></label>
+<label>6-digit authenticator code or 32-character recovery code<input id="code" type="password" required autocomplete="one-time-code" pattern="[0-9]{6}|[a-fA-F0-9]{32}" title="Enter six digits or a 32-character hexadecimal recovery code"></label>
+<button class="btn" type="submit">Sign in →</button>
+</form>
+<p id="status" role="status">Checking session…</p></main></section>
+<div id="console" hidden>
+<div class="mast"><a href="/" class="brand">V! OS</a> Owner console <small id="timer"></small><a href="/" target="_blank" rel="noopener">View desktop ↗</a><button id="logout">Sign out</button></div>
+<div class="layout"><aside id="sections">
+<button data-tab="overview">Overview</button><button data-tab="apps">Applications</button><button data-tab="studio">Dock &amp; wallpapers</button><button data-tab="changes">Change history</button><button data-tab="security">Security</button>
+</aside><main id="workspace"><div id="notice" role="status"></div><div id="view"></div><div id="signed" hidden><h1>Account security</h1>
+<a class="btn" href="/projects/">Manage projects →</a>
+<button id="logout-all">Sign out everywhere</button>
+<details open><summary>Recent login history</summary><ul id="history"></ul></details>
+</div>
+</main></div></div></body></html>

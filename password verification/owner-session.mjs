@@ -44,7 +44,7 @@ export async function ownerSession(req,res,action,local,sql) {
       (headers['sec-fetch-site'] && headers['sec-fetch-site']!=='same-origin')) throw fail(403,'Invalid origin')
   const data = req.body ?? {}
   if ((['POST','PATCH'].includes(method) || (method==='DELETE' && action==='apps')) && headers['content-type']?.split(';')[0]!=='application/json') throw fail(415,'Expected JSON')
-  if (Buffer.byteLength(JSON.stringify(data))>(action==='studio'?710000:action==='apps'?65536:16384)) throw fail(413,'Request too large')
+  if (Buffer.byteLength(JSON.stringify(data))>((action==='studio'||action==='projects')?710000:action==='apps'?65536:16384)) throw fail(413,'Request too large')
   const cookie = (value,age) => res.setHeader('Set-Cookie','owner_v3='+value+
     '; Path=/projects; HttpOnly; SameSite=Strict; Max-Age='+age+(local?'':'; Secure'))
   if (action==='auth' && method==='POST') {

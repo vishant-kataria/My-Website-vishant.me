@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://vishant.me/">
 <link rel="icon" href="/learnings/image/fevicone_new_best.png">
 <link rel="stylesheet" href="/desktop/os.css">
+<link rel="stylesheet" href="/desktop/explorer.css">
 <script type="module" src="/desktop/os.js"></script>
 </head>
 <body class="desktop" data-position="bottom">
@@ -22,20 +23,14 @@
 <div class="intro"><h1>Hi, I’m Vishant!</h1>Welcome to my desktop.
 <a class="btn" href="/projects/" data-app="projects">My projects →</a></div>
 </section>
-<noscript><a class="btn" href="/portfolio/">Portfolio</a> <a class="btn" href="/learnings/">HTML lab</a></noscript>
+<noscript><a class="btn" href="/portfolio/">Portfolio</a></noscript>
 </main>
 <div id="shade" hidden></div>
 <section class="window" id="panel" hidden aria-labelledby="title">
-<div class="bar" id="handle"><span id="title"></span><button id="min" aria-label="Minimize">−</button><a id="max" aria-label="Full projects page" href="/projects/">□</a><button id="close" aria-label="Close">×</button></div>
+<div class="bar" id="handle"><span id="title"></span><button id="min" aria-label="Minimize">−</button><button id="max" aria-label="Maximize window" title="Maximize window">□</button><button id="close" aria-label="Close">×</button></div>
 <div id="content"></div>
 </section>
 <nav class="zoom" aria-label="Dock"></nav>
-<template id="projectView">
-<div class="row"><h2>My projects</h2><input type="search" placeholder="Search projects…" aria-label="Search projects"></div>
-<h3>Featured</h3><div id="featured"></div>
-<h3>Project directory</h3><div id="directory" aria-live="polite"></div>
-<a class="more" href="/projects/">Open full page ↗</a>
-</template>
 <template id="settingsView">
 <h2>Wallpaper</h2><div class="choices"></div>
 <label class="photo">Use a photo from this device <input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>

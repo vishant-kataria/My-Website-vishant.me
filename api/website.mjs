@@ -3,6 +3,7 @@ import {serveWallpaper} from '../server/studio.mjs';
 import { handleContact } from '../server/contact.mjs';
 
 const publicRoutes = new Map([
+  ['preview','/api/preview'],
   ['studio','/api/studio'],
   ['apps', '/api/apps'],
   ['projects', '/api/projects'],

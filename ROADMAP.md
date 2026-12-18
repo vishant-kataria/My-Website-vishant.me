@@ -28,15 +28,21 @@ Start with the application catalog. The first acceptance test is adding a Discor
 
 Keep Payments isolated. Inventory VM capacity, patching, backups and monitoring before deciding. Rehearse with a separate service account, environment, process, port and staging hostname. Preserve Vercel rewrites, CSP, the Link Tree proxy, cleanup scheduling and origin checks. Replace Vercel-specific IP extraction only after verifying trusted proxy configuration. Test rollback before a DNS cutover.
 
-## v1.2.0.0 — Visitor personalization
+## v1.2.0.0 — Projects Explorer
+
+- [x] Projects Explorer, Quick Look, public Recycle Bin, project editor and visibility controls.
+- [x] Publish the Explorer at /projects/ and move management into the owner dashboard.
+- [x] Ship screenshot previews, archive migrations, GitHub links and the standalone Recycle Bin.
+
+### Remaining page work
+
+Redesign Portfolio as a profile. Keep résumé and demo URLs shareable. Preserve Payments and My Links destinations. Add a themed 404 page. Decide which services warrant independent status monitoring.
+
+## v1.3.0.0 — Visitor personalization
 
 - Personal wallpaper picker with crop, preview and reset. Store images locally in IndexedDB. No automatic uploads or account required.
 - Handle quota errors and storage clearing. Keep preferences local to each browser.
 - Explore themes, optional sounds, animation controls and desktop shortcuts.
-
-## v1.3.0.0 — Remaining pages
-
-Redesign Projects as a file explorer and Portfolio as a profile. Keep résumé and demo URLs shareable. Preserve Payments and My Links destinations. Archive HTML exercises and add a themed 404 page. Decide which services warrant independent status monitoring.
 
 ## v1.4.0.0 — Optional experiments
 

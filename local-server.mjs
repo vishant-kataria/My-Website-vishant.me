@@ -31,7 +31,7 @@ http.createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) {
       body += chunk.toString('latin1');
-      if (body.length > (path==='/projects/api/studio'?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
+      if (body.length > ((path==='/projects/api/studio'||path==='/projects/api/projects')?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
     }
     try { req.body = body ? JSON.parse(Buffer.from(body,'latin1').toString('utf8')) : {}; }
     catch { return res.writeHead(400).end(); }

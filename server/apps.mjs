@@ -6,7 +6,7 @@ const adminColumns = columns + ',revision::text AS revision'
 const table = 'public.desktop_apps'
 const fail = (status,message) => Object.assign(new Error(message), {status})
 const conflict = () => fail(409,'Application changed or missing. Refresh the catalog.')
-const builtins = new Set(['apps','settings','projects','links','pay','lab','about','email','resume','wall'])
+const builtins = new Set(['apps','settings','projects','links','pay','bin','lab','about','email','resume','wall'])
 
 export async function publishedApps(sql) {
   const rows = await sql(`SELECT ${columns} FROM ${table} WHERE visible AND id <> 'apps' ORDER BY sort_order,id`,[])

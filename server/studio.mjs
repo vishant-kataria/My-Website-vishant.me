@@ -2,7 +2,7 @@ const fail=(status,message)=>Object.assign(new Error(message),{status})
 const builtins=['island','meadow']
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const custom=id=>typeof id==='string' && /^[a-z][a-z0-9_-]{0,47}$/.test(id) && !builtins.includes(id)
-function wallpaper(value){
+export function wallpaper(value){
   const {id,name,image,visible}=value
   if(!custom(id)||typeof name!=='string'||!name.trim()||name.length>48||typeof visible!=='boolean'||
     typeof image!=='string'||!image.startsWith('data:image/webp;base64,')) throw fail(400,'Invalid wallpaper')

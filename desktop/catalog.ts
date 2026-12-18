@@ -1,5 +1,5 @@
 import { validApp } from '../projects/app-schema.mjs'
-export type Panel = 'apps' | 'projects' | 'settings'
+export type Panel = 'apps' | 'bin' | 'projects' | 'settings'
 export type Wallpaper = string
 
 export function isWebp(value:unknown):value is string {
@@ -20,6 +20,7 @@ export const icons = {
   projects: 'M2 4h8l3 3h9v14H2z',
   links: 'M10 6H7a6 6 0 000 12h3v-3H7a3 3 0 010-6h3z M14 6h3a6 6 0 010 12h-3v-3h3a3 3 0 000-6h-3z M7 10.5h10v3H7z',
   pay: 'M2 4h20v16H2z M5 7v2h14V7z M5 13v4h14v-4z',
+  bin: 'M3 4h6V2h6v2h6v3H3z M5 8h14l-1 14H6z M8 10l.5 9H10l-.5-9z M14.5 10l-.5 9h1.5l.5-9z',
   lab: 'M9 4L1 12l8 8 2-2-6-6 6-6z M15 4l8 8-8 8-2-2 6-6-6-6z',
   settings: 'M2 4h20v2H2z M2 11h20v2H2z M2 18h20v2H2z M6 2h3v6H6z M15 9h3v6h-3z M8 16h3v6H8z',
   about: 'M12 2a5 5 0 110 10 5 5 0 010-10M2 22v-3q10-11 20 0v3z',
@@ -63,9 +64,9 @@ export function createCatalog(resume: string) {
       name: 'Payments', icon: 'pay', color: 'mint', order: 30, visible: true, pinned: true,
       mode: 'external', url: 'https://payments.vishant.me/'
     },
-    lab: {
-      name: 'HTML lab', icon: 'lab', color: 'lav', order: 40, visible: true, pinned: true,
-      mode: 'page', url: '/learnings/'
+    bin: {
+      name: 'Recycle Bin', icon: 'bin', color: 'lav', order: 40, visible: true, pinned: true,
+      mode: 'window', panel: 'bin'
     },
     settings: {
       name: 'Customize', icon: 'settings', color: 'blue', order: 50, visible: true, pinned: false,
@@ -99,7 +100,7 @@ export function fromPublished(data: unknown, fallback: ReturnType<typeof createC
   result.apps = fallback.apps
   result.settings = fallback.settings
   for (const row of data) {
-    if (!validApp(row) || !row.visible || row.id in result) continue
+    if (!validApp(row) || row.id==='lab' || !row.visible || row.id in result) continue
     const {name,icon,color,pinned,sort_order:order,visible} = row
     let launch: Launch
     switch (row.mode) {

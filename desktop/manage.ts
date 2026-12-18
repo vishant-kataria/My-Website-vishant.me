@@ -7,9 +7,9 @@ type Entry = Pick<App,'name'|'icon'|'color'|'visible'|'pinned'|'mode'> & {
   id:string, destination:string, sort_order:number, revision:string
   icon_image?:string|null
 }
-const builtin = new Set(['projects','links','pay','lab','about','email','resume','wall'])
+const builtin = new Set(['projects','links','pay','bin','lab','about','email','resume','wall'])
 const fixed = ['apps','settings']
-const targets = {window:['projects','settings'],page:['/portfolio/','/learnings/'],external:[],email:[]}
+const targets = {window:['projects','bin','settings'],page:['/portfolio/','/learnings/'],external:[],email:[]}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag:K, content = '', className = '') {
   const node = document.createElement(tag)

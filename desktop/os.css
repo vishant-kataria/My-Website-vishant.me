@@ -57,8 +57,9 @@ nav .launch[aria-current] .tile{outline:3px solid var(--ink);outline-offset:3px}
 #shade{position:fixed;inset:50px 0 0;background:#19122f66}
 #panel{z-index:2;top:calc((100dvh + var(--top) - var(--bottom))/2);left:calc((100vw + var(--left) - var(--right))/2);transform:translate(-50%,-50%);width:min(810px,94vw);max-width:calc(100vw - var(--left) - var(--right));max-height:calc(100dvh - var(--top) - var(--bottom));display:flex;flex-direction:column}
 #ambience{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#panel[data-view=projects]{width:min(960px,94vw);height:610px;resize:both;min-width:min(480px,95vw);min-height:min(275px,35dvh)}
+#panel:is([data-view=projects],[data-view=bin]){width:min(960px,94vw);height:610px;resize:both;min-width:min(480px,95vw);min-height:min(275px,35dvh)}
 #handle{cursor:move;touch-action:none;user-select:none;background:var(--lav);flex:none}
+[data-view=bin] #handle{background:var(--lav)}
 [data-view=projects] #handle{background:var(--yellow)}
 [data-view=settings] #handle{background:var(--blue)}
 #content{overflow:auto;padding:24px 30px}
@@ -90,7 +91,7 @@ time,header [data-app=settings],#min{display:none}
 #welcome{width:min(265px,96%);top:6px;font-size:16px}
 h1,h2{font-size:23px}
 .desktop[data-position] nav{--icon:min(var(--size),14vw,16dvh);--spacing:min(var(--gap),3vw);gap:var(--spacing)}
-#panel,#panel[data-view=projects]{inset:0!important;transform:none!important;width:100%!important;height:100dvh!important;max-width:none;max-height:none;resize:none;border-radius:0;z-index:6}
+#panel,#panel:is([data-view=projects],[data-view=bin]){inset:0!important;transform:none!important;width:100%!important;height:100dvh!important;max-width:none;max-height:none;resize:none;border-radius:0;z-index:6}
 #handle{cursor:default}
 #content{padding:20px 14px}
 #grid{grid-template-columns:repeat(3,1fr);font-size:15px}
@@ -101,3 +102,10 @@ small{width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-height:520px) and (min-width:741px){#welcome{top:0}.intro{padding:8px}.tile{width:46px;height:46px}}
+
+#panel.maximized{
+  inset:0!important;transform:none;width:100vw!important;height:100dvh!important;
+  max-width:none;max-height:none;resize:none;z-index:7;border-radius:0
+}
+#panel.maximized #handle{cursor:default}
+@media(max-width:740px){#max{display:none}}

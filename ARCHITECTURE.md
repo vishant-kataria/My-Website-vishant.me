@@ -12,14 +12,14 @@ For an offline static build no database credentials are needed. Run `npm run typ
                       ↓
              POST /api/projects → api/website.mjs → server/database.mjs → Neon
                       ↓
-             /projects/ → existing owner sign-in and management
+             /projects/ → Projects Explorer, with editing in /admin/ → Projects
 
 - desktop/catalog.ts defines the app catalog and reconciles saved preferences. desktop/os.ts handles the DOM, window lifecycle, search and storage. The single active panel can be minimized. Opening a different app replaces its content. At 740px and below, windows fill the screen.
 - desktop/island.ts draws highlights on a transparent canvas aligned to the cover crop. It pauses on background tabs, reduced motion and Meadow. A new image needs its own effect coordinates or a static fallback.
 - desktop/os.css controls layout, hover and responsive styling. index.html holds the shell and templates. The dock and apps are independent of the wallpaper.
 - localStorage key `vishant-os-v1` holds wallpaper, order and hidden app IDs. Apply saves in the current browser. Reset restores defaults after Apply.
-- The project list validates incoming rows at runtime. projects/links.mjs validates public destinations and projects/links.d.mts describes its TypeScript interface. Keep them synchronized. Featured destinations remain available on API failure.
-- /portfolio/, /projects/ and /learnings/ retain their existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
+- The project list validates incoming rows at runtime. projects/links.mjs validates public destinations and projects/links.d.mts describes its TypeScript interface. Keep them synchronized. The directory shows an error if the public list fails.
+- /portfolio/ and /learnings/ retain their existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
 
 ## Neon application catalog
 
@@ -85,3 +85,11 @@ TypeScript is a pinned development dependency. build-site.mjs runs the compiler 
 Before launch, check the island, drawer, keyboard navigation, window controls, wallpaper persistence, mobile overflow, projects and external links. Test preview without modifying owner records. Confirm the production deployment matches the intended Git commit and verify vishant.me. Tag that commit after verification.
 
 For rollback, restore the previous known-good production deployment in Vercel, verify the domain and public API, then revert the offending change in Git before the next release. The additive owner-mfa.sql and studio.sql migrations were applied on 2026-12-18. Keep their tables intact during rollback.
+
+## Projects Explorer (v1.2.0.0)
+
+On 2026-12-18 the Projects database received server/permissions/project-previews.sql followed by server/permissions/project-archive.sql. Both are one-time migrations. Keep the columns, archive entries and row-level security policies intact during application rollback. The public list includes preview availability but omits image bytes. POST /api/preview returns a single public WebP. A null screenshot allows a bundled image for a matching project ID and URL. An empty string explicitly removes it. New projects use folder art until an owner uploads an image. No automatic capture runs on save. The build serves the desktop shell at /projects/ and /projects/index.html. Local instructions and owner APIs remain separate.
+
+All Projects contains active entries. Featured is an active subset. In development and Recycle Bin are public separate sections. Hidden entries stay out of the public list, detail and screenshot APIs. Archive keeps setup fields and links but suppresses demo destinations. The dock and Explorer share the same archive. HTML Lab has an explicit Open webpage link to /learnings/. Its public source and the downloader repository are available in Quick Look.
+
+The bin desktop app opens /#bin. The Projects window and bin both use desktop/explorer.ts. The owner editor in desktop/project-manager.ts uses authenticated GET /projects/api/projects for the complete list and revision-checked writes for edits. Hidden excludes a project from public responses. It does not restrict access to independently hosted websites or bundled image files.

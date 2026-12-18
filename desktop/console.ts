@@ -1,3 +1,4 @@
+import { projectManager } from './project-manager.js'
 import {adminRequest} from './owner-api.js'
 import {mountApps} from './manage.js'
 import {mountStudio} from './studio.js'
@@ -100,6 +101,7 @@ export function select(tab:string) {
   view.replaceChildren(root)
   security.hidden=tab!=='security'
   for(const button of tabs)button.toggleAttribute('aria-current',button.dataset.tab===tab)
+  if(tab==='projects')projectManager(root)
   if(tab==='apps')mountApps(root)
   if(tab==='studio')mountStudio(root)
   if(tab==='overview'||tab==='changes'){

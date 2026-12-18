@@ -1,6 +1,15 @@
 import { projectLink } from '../projects/links.mjs';
 import { publishedApps } from './apps.mjs';
 
+export function githubLink(value) {
+  const link = projectLink(value);
+  if (!link || link.length > 2048) return null;
+  const url = new URL(link);
+  return url.origin === 'https://github.com' &&
+    /^\/[a-z\d-]+\/[a-z\d._-]+(?:\/tree\/.+)?\/?$/i.test(url.pathname) &&
+    !url.search && !url.hash ? link : null;
+}
+
 export async function queryDatabase(databaseUrl, query, params = []) {
   if (!databaseUrl) throw Error('Missing database configuration');
   const host = new URL(databaseUrl).hostname;
@@ -25,15 +34,21 @@ export async function api(path, data) {
     }
     case '/api/apps':
       return publishedApps(sql);
+    case '/api/preview': {
+      if(!Number.isSafeInteger(data.id)||data.id<1)throw Error('Invalid project')
+      const [row]=await sql("SELECT screenshot FROM public.projects WHERE id=$1 AND status <> 'hidden'",[data.id])
+      return {screenshot:row?.screenshot??null}
+    }
     case '/api/projects':
     case '/api/project': {
       const single = path === '/api/project';
       const rows = await sql(
-        'SELECT id, name, type, deployed_url FROM public.projects ' +
-        (single ? 'WHERE id=$1' : 'ORDER BY id'), single ? [data.id] : []);
-      return rows.map(({ id, name, type, deployed_url }) => {
-        const link = type === 'deployed' ? projectLink(deployed_url) : null;
-        return { id, name, type, deployed_url: link };
+        "SELECT id, name, type, deployed_url, status, featured, github_url, description, tags, CASE WHEN screenshot IS NULL THEN NULL WHEN screenshot='' THEN 'removed' ELSE 'custom' END AS preview FROM public.projects WHERE status <> 'hidden' " +
+        (single ? 'AND id=$1' : 'ORDER BY id'), single ? [data.id] : []);
+      return rows.filter(row => row.status !== 'hidden').map(({ id, name, type, deployed_url, preview, status, featured, github_url, description, tags }) => {
+        const link = type === 'deployed' && status !== 'archived' ? projectLink(deployed_url) : null;
+        return { id, name, type, deployed_url: link, status, featured, github_url: githubLink(github_url) ?? '',
+          description, tags, ...(preview?{preview}:{}) };
       });
     }
     case '/api/days': return sql('SELECT date::text, drinks, weights FROM daycount_entries ORDER BY date');

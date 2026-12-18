@@ -8,6 +8,8 @@ import { api } from './database.mjs';
 import { admin } from '../password verification/admin.mjs';
 import { projectLink } from '../projects/links.mjs';
 
+const metadata = {status:'active',featured:false,github_url:'',description:'',tags:[]};
+
 test('local and public destinations are distinct and do not accept credentials', () => {
   assert.equal(projectLink('http://localhost:3000',true),'http://localhost:3000/');
   assert.equal(projectLink('https://[::1]/',true),'https://[::1]/');
@@ -36,7 +38,7 @@ test('expired sessions, invalid links and stale changes cannot modify projects',
       assert.match(query,/idle_until>now\(\)/);
       rows = active ? [{}] : [];
     } else {
-      assert.match(query,/WHERE id=\$\d AND md5\(jsonb_build_array/);
+      assert.match(query,/WHERE id=\$\d+ AND md5\(jsonb_build_array/);
       writes.push(query.split(' ')[0]);
       rows = params.at(-1) === revision ? [{id:1}] : [];
     }
@@ -47,7 +49,7 @@ test('expired sessions, invalid links and stale changes cannot modify projects',
     const headers = {origin:'https://vishant.me','content-type':'application/json',
       'x-csrf-token':proof,cookie:'owner_v3='+'a'.repeat(64)};
     headers['x-vercel-forwarded-for']='192.0.2.2'
-    const reauth={password:'fixture',code:fixture.codes.pop()}
+    const reauth=method==='DELETE'?{password:'fixture',code:fixture.codes.pop()}:undefined
     await admin({method,headers,body:{...body,reauth}},res,'projects');
     return res.statusCode;
   }
@@ -56,30 +58,38 @@ test('expired sessions, invalid links and stale changes cannot modify projects',
   assert.equal(await write('PATCH',{...row,deployedUrl:''}),400);
   assert.equal(await write('POST',{type:'local',name:'Demo',localUrl:'https://example.org'}),400);
   assert.equal(await write('DELETE',{id:1}),409);
+  for(const extra of [{status:'bogus'},{status:'hidden',featured:true},{tags:['']},{tags:[2]},
+    {tags:Array(13).fill('test')},{description:'x'.repeat(1001)},{github_url:'https://github.com.example.org/test/demo'},
+    {status:'development',deployedUrl:'javascript:alert(1)'}]){
+    assert.equal(await write('PATCH',{...row,...extra}),400);
+  }
   assert.deepEqual(writes,[]);
   for (const method of ['PATCH','DELETE']) {
     assert.equal(await write(method,{...row,revision:'c'.repeat(32)}),409);
     assert.equal(await write(method,row),200);
   }
   assert.deepEqual(writes,['UPDATE','UPDATE','DELETE','DELETE']);
+  for(const status of ['archived','hidden','development']){
+    assert.equal(await write('PATCH',{...row,status,deployedUrl:'',github_url:'https://github.com/test/demo',tags:['TS']}),200);
+  }
 });
 
 test('project details require a valid admin session', async t => {
   process.env.PROJECTS_DATABASE_URL = 'https://test.neon.tech';
   process.env.PROJECTS_READ_DATABASE_URL = 'https://reader.neon.tech';
-  const row = { id:1, name:'Example', type:'local', deployed_url:'https://example.org/',
+  const row = { ...metadata,id:1, name:'Example', type:'local', deployed_url:'https://example.org/',
     project_path:'private', start_cmd:'private', drive_link:'private', local_url:'private' };
   let active = false;
   t.mock.method(globalThis, 'fetch', async (_, options) => {
     const {query, params} = JSON.parse(options.body);
-    assert.equal(options.headers['Neon-Connection-String'], query.startsWith('SELECT id, name, type, deployed_url FROM')
+    assert.equal(options.headers['Neon-Connection-String'], query.startsWith('SELECT id, name, type, deployed_url')
       ? process.env.PROJECTS_READ_DATABASE_URL : process.env.PROJECTS_DATABASE_URL);
     const rows = query.includes('owner_sessions') ? (active ? [{}] : [])
       : params[0] === 2 ? [] : [row];
     return {ok:true, json:async () => ({rows})};
   });
   for (const route of ['/api/project','/api/projects']) {
-    assert.deepEqual(await api(route,{id:1}),[{id:1,name:'Example',type:'local',deployed_url:null}]);
+    assert.deepEqual(await api(route,{id:1}),[{...metadata,id:1,name:'Example',type:'local',deployed_url:null}]);
   }
   row.type = 'deployed';
   assert.equal((await api('/api/projects'))[0].deployed_url,row.deployed_url);
@@ -103,3 +113,45 @@ test('project details require a valid admin session', async t => {
   assert.equal((await read(2,cookie)).statusCode,404);
   assert.deepEqual((await read(1,cookie)).body,row);
 });
+
+test('project previews return only one image and keep bytes out of listings', async t=>{
+  process.env.PROJECTS_READ_DATABASE_URL='https://reader.neon.tech'
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const {query,params}=JSON.parse(options.body)
+    if(query.startsWith('SELECT screenshot')){
+      assert.deepEqual(params,[9])
+      return {ok:true,json:async()=>({rows:[{screenshot:'image',project_path:'private'}]})}
+    }
+    return {ok:true,json:async()=>({rows:[{...metadata,id:9,type:'local',name:'Test',preview:'custom',screenshot:'image'}]})}
+  })
+  assert.deepEqual(await api('/api/projects',{}),[{...metadata,id:9,type:'local',name:'Test',preview:'custom',deployed_url:null}])
+  assert.deepEqual(await api('/api/preview',{id:9}),{screenshot:'image'})
+  await assert.rejects(api('/api/preview',{id:-1}))
+})
+
+test('hidden records and previews are owner-only, archived entries never launch a discarded site',async t=>{
+  process.env.PROJECTS_READ_DATABASE_URL='https://reader.neon.tech'
+  process.env.PROJECTS_DATABASE_URL='https://admin.neon.tech'
+  const archived={...metadata,id:1,name:'Old',type:'deployed',status:'archived',github_url:'https://github.com/test/old',deployed_url:'https://old.example.org/'}
+  const hidden={...metadata,id:2,name:'Hidden',type:'deployed',status:'hidden'}
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const {query,params}=JSON.parse(options.body)
+    if(query.includes('owner_sessions'))return {ok:true,json:async()=>({rows:[{}]})}
+    if(options.headers['Neon-Connection-String']===process.env.PROJECTS_DATABASE_URL){
+      assert.doesNotMatch(query,/local_url|start_cmd|screenshot|drive_link|SELECT \*/)
+      return {ok:true,json:async()=>({rows:[hidden]})}
+    }
+    assert.match(query,/status <> 'hidden'/)
+    return {ok:true,json:async()=>({rows:params[0]===2?[]:[archived]})}
+  })
+  assert.deepEqual(await api('/api/projects',{}),[{...archived,deployed_url:null}])
+  assert.deepEqual(await api('/api/project',{id:2}),[])
+  assert.deepEqual(await api('/api/preview',{id:2}),{screenshot:null})
+  const res={setHeader(){},end(data){this.result=JSON.parse(data)}}
+  const headers={}
+  await admin({method:'GET',headers},res,'projects')
+  assert.equal(res.statusCode,401)
+  headers.cookie='owner_v3='+'a'.repeat(64)
+  await admin({method:'GET',headers},res,'projects')
+  assert.deepEqual(res.result,[hidden])
+})

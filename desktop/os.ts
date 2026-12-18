@@ -1,17 +1,10 @@
 import { applyIcon, createCatalog, fromPublished, icons, isWebp, launcherIds, reconcile, type App, type AppId, type Panel, type Wallpaper } from './catalog.js'
-import { projectLink } from '../projects/links.mjs'
+import { projects } from './explorer.js'
 import './island.js'
 function $<T extends HTMLElement = HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector)
   if (!element) throw new Error('Missing desktop element '+selector)
   return element
-}
-interface Project { id: number | string; name: string; type: 'local' | 'deployed'; deployed_url: string | null }
-function isProject(value: unknown): value is Project {
-  if (!value || typeof value !== 'object') return false
-  const p = value as Partial<Project>
-  return (typeof p.id==='number' || typeof p.id==='string') && typeof p.name==='string' &&
-    (p.type==='local'||p.type==='deployed') && (p.deployed_url===null || typeof p.deployed_url==='string')
 }
 const panel = $('#panel'), content = $('#content'), dock = $('nav')
 const mobile = matchMedia('(max-width:740px)')
@@ -76,6 +69,7 @@ async function loadStudio(){
     dock.style.setProperty('--size',limit(s.size,28,86,64)+'px')
     dock.style.setProperty('--gap',limit(s.gap,4,36,24)+'px')
     for(const key of ['labels','zoom','dim','floating']) dock.classList.toggle(key,s[key]===true)
+    maximize(false)
     panel.removeAttribute('style')
     refreshPreferences()
   } catch { /* The desktop works with bundled artwork offline. */ }
@@ -203,17 +197,18 @@ function show(id: Panel,trigger: HTMLElement) {
     panel.dataset.view = id
     content.replaceChildren()
     $('#title').textContent = id==='projects'?'Projects.exe':fallback[id].name
-    $('#max').hidden = id!=='projects'
+    $('#max').hidden = id!=='projects' && id!=='bin'
     if(id==='apps') drawer()
     if(id==='settings') void settings()
-    if(id==='projects') projects()
+    if(id==='projects'||id==='bin') void projects(content,id==='bin')
     content.scrollTop = 0
   } else if(id==='settings') restorePreview?.()
   active = id
   minimized = panel.hidden = $('#shade').hidden = false
   mark()
   animatePanel(true,fromDock)
-  $('#close').focus()
+  const focus=id==='projects'||id==='bin'?content.querySelector<HTMLElement>('.ex-file[aria-current=true],.ex-side button[aria-pressed=true]'):null
+  ;(focus ?? $('#close')).focus()
 }
 document.addEventListener('click',e=>{
   if (!(e.target instanceof Element)) return
@@ -221,15 +216,32 @@ document.addEventListener('click',e=>{
   if (!el || e.ctrlKey || e.metaKey || e.shiftKey) return
   e.preventDefault()
   const id = el.dataset.app
-  if(id==='projects'||id==='apps'||id==='settings') show(id,el)
+  if(id==='bin'||id==='projects'||id==='apps'||id==='settings') show(id,el)
 })
 $('#dismiss').onclick=()=>$('#welcome').hidden=true
 $('#close').onclick=$('#shade').onclick=()=>closeWindow()
 $('#min').onclick=()=>closeWindow(true)
+function maximize(on:boolean){
+  panel.classList.toggle('maximized',on)
+  const button=$('#max')
+  button.textContent=on?'❐':'□'
+  button.title=on?'Restore window':'Maximize window'
+  button.setAttribute('aria-label',button.title)
+}
+function toggleSize(){
+  if(!mobile.matches && !$('#max').hidden)maximize(!panel.classList.contains('maximized'))
+}
+$('#max').onclick=toggleSize
+$('#handle').ondblclick=e=>{
+  if(e.target instanceof Element && !e.target.closest('button,a'))toggleSize()
+}
 document.addEventListener('keydown',e=>{
   if(panel.hidden) return
-  if(e.key==='Escape') closeWindow()
-  if(e.key==='Tab' && mobile.matches){
+  if(e.key==='Escape') {
+    if(panel.classList.contains('maximized')&&!mobile.matches)maximize(false)
+    else closeWindow()
+  }
+  if(e.key==='Tab' && (mobile.matches||panel.classList.contains('maximized'))){
     const list=[...panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,a')].filter(el=>el.getClientRects().length)
     if(e.shiftKey && document.activeElement===list[0]) {e.preventDefault();list.at(-1)?.focus()}
     else if(!e.shiftKey && document.activeElement===list.at(-1)){e.preventDefault();list[0].focus()}
@@ -243,10 +255,10 @@ function placePanel(left:number,top:number){
   panel.style.top=Math.max(bounds.top+halfHeight,Math.min(bounds.bottom-halfHeight,top))+'px'
 }
 new ResizeObserver(()=>{
-  if(!panel.hidden && panel.style.left) placePanel(panel.offsetLeft,panel.offsetTop)
+  if(!panel.hidden && !panel.classList.contains('maximized') && panel.style.left) placePanel(panel.offsetLeft,panel.offsetTop)
 }).observe(panel)
 handle.onpointerdown=e=>{
-  if(mobile.matches || !(e.target instanceof Element) || e.target.closest('button,a') || e.button!==0) return
+  if(mobile.matches || panel.classList.contains('maximized') || !(e.target instanceof Element) || e.target.closest('button,a') || e.button!==0) return
   const dx=e.clientX-panel.offsetLeft, dy=e.clientY-panel.offsetTop
   handle.setPointerCapture(e.pointerId)
   handle.onpointermove=event=>placePanel(event.clientX-dx,event.clientY-dy)
@@ -397,57 +409,13 @@ async function settings(){
   drawChoices()
   draw()
 }
-async function projects(){
-  content.append($<HTMLTemplateElement>('#projectView').content.cloneNode(true))
-  const search=$<HTMLInputElement>('#content input'), featured=$('#featured'), directory=$('#directory')
-  let rows: Project[]=[], status='Loading projects…'
-  for(const id of ['links','pay'] as const){
-    const app = apps[id]
-    if (app?.mode !== 'external') continue
-    const card=node('article')
-    card.append(tile(id),node('h2',app.name),node('p',id==='links'?'My profiles and socials in one place.':'A quick way to pay me online.'),link('Open site ↗',app.url,'btn'))
-    featured.append(card)
-  }
-  const filter=()=>{
-    const query=search.value.trim().toLowerCase()
-    for(const card of featured.querySelectorAll('article')) card.hidden=!card.dataset.search?.includes(query)
-    $<HTMLElement>('#content h3').hidden=![...featured.querySelectorAll('article')].some(c=>!c.hidden)
-    directory.replaceChildren()
-    for (const project of rows) {
-      if(!project.name.toLowerCase().includes(query)) continue
-      const row=node('div','','item')
-      const local=project.type==='local'
-      const url=local?'/projects/local_instructions.html?id='+encodeURIComponent(project.id):projectLink(project.deployed_url)
-      row.append(node('span',project.name))
-      if(url) row.append(link(local?'Setup →':'Visit ↗',url))
-      directory.append(row)
-    }
-    if(!directory.children.length) directory.textContent=status || 'No matching projects.'
-  }
-  for(const card of featured.querySelectorAll('article')) card.dataset.search=(card.textContent ?? '').toLowerCase()
-  search.oninput=filter
-  filter()
-  try{
-    const response=await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(9000)})
-    if(!response.ok) throw Error()
-    const cards=[...featured.querySelectorAll('article')]
-    const data: unknown = await response.json()
-    if(!Array.isArray(data)) throw Error('Invalid project list')
-    rows=data.filter(isProject).filter(p=>{
-      const card=cards.find(c=>c.querySelector('a')?.href===projectLink(p.deployed_url))
-      if(!card) return true
-      card.dataset.search+=' '+p.name.toLowerCase()
-      return false
-    })
-    status=rows.length?'':'No other projects yet.'
-  }catch{status='The directory is unavailable. Try again later.'}
-  filter()
-}
 function clock(){
   $('time').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})
 }
 paint(prefs.wall)
 renderDock()
 const ready=Promise.all([loadCatalog(),loadStudio(),previewDefaults?undefined:loadPhoto()])
+if(location.hash==='#bin')show('bin',$('.projects'))
+else if(/^\/projects(?:\/index\.html|\/)?$/.test(location.pathname)||location.hash==='#projects'||new URLSearchParams(location.search).get('view')==='projects')show('projects',$('.projects'))
 clock()
 setInterval(clock,10000)

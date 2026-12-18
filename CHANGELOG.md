@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.0.0 — 2026-12-18
+
+- Replaced the public Projects list with a resizable Explorer on the desktop and at /projects/. Search by name, description or technology. Press Space for Quick Look and use the square button to maximize or restore.
+- Added five website screenshots, optional owner uploads and folder artwork for projects without screenshots.
+- Added Featured, All Projects, In development and Recycle Bin. Featured My Links and Payments.
+- Archived HTML Lab and YouTube Downloader without deleting them. The Recycle Bin replaces HTML Lab in the dock. Both entries link to GitHub and the lab also opens its original webpage.
+- Moved project management to /admin/ → Projects with visibility, archive, restore, description, technology tags and repository controls.
+
 ## v1.1.0.1 — 2026-12-18
 
 - Logged dock and wallpaper changes alongside app history. Added direct pin controls, a published-defaults preview and a sidebar version label.

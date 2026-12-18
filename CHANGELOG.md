@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0.1 — 2026-12-18
+
+- Logged dock and wallpaper changes alongside app history. Added direct pin controls, a published-defaults preview and a sidebar version label.
+
 ## v1.1.0.0 — 2026-12-18
 
 - Added custom app icons with a built-in fallback and expanded the wallpaper library to 12 images, fetched individually.

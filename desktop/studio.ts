@@ -101,6 +101,9 @@ export function mountStudio(root:HTMLElement):void {
             <label>Fit <select name="fit"><option value="cover">Cover</option><option value="contain">Contain</option></select></label>
           </div>
           <div class="st-pair">${slider('x','Horizontal',0,100)}${slider('y','Vertical',0,100)}</div>
+          <h3>Dock pins</h3>
+          <p>All apps and Customize stay at the ends. Confirm each pin separately to publish it immediately.</p>
+          <div class="st-row st-pins"></div><small role="status" class="pin-feedback"></small>
           <h3>Dock</h3>
           <div class="st-row">
             <button type="button" data-id="classic">Classic</button>
@@ -124,10 +127,32 @@ export function mountStudio(root:HTMLElement):void {
   const gallery = find('.st-gallery'), dock = find('.st-dock')
   const image = find<HTMLImageElement>('img'), file = find<HTMLInputElement>('[type=file]')
   const name = find<HTMLInputElement>('[type=text]'), visible = find<HTMLInputElement>('[name=public]')
-  void adminRequest('apps','GET').then(data=>{
-    type Pin={id:string,icon:keyof typeof icons,icon_image?:string|null,name:string,color:string,visible:boolean,pinned:boolean}
+  const pins=find('.st-pins'),feedback=find('.pin-feedback')
+  function renderPins(data:unknown){
+    pins.replaceChildren()
+    dock.replaceChildren()
+    type Pin={revision:string,id:string,icon:keyof typeof icons,icon_image?:string|null,name:string,color:string,visible:boolean,pinned:boolean}
     const rows=data as Pin[]
-    const entries=[rows.find(a=>a.id==='apps'),...rows.filter(a=>a.visible&&a.pinned),rows.find(a=>a.id==='settings')]
+    for(const app of rows.filter(a=>a.visible && !['apps','settings'].includes(a.id))){
+      const toggle=document.createElement('button')
+      toggle.type='button'
+      toggle.textContent=(app.pinned?'✓ ':'+ ')+app.name
+      toggle.setAttribute('aria-pressed',String(app.pinned))
+      toggle.onclick=async()=>{
+        const reauth=await confirmOwner()
+        if(!reauth)return
+        field.disabled=true
+        try{
+          const updated=await adminRequest('apps','PATCH',{id:app.id,revision:app.revision,pinned:!app.pinned,reauth}) as Pin
+          Object.assign(app,updated)
+          renderPins(rows)
+          feedback.textContent=app.name+(app.pinned?' pinned.':' unpinned.')
+        }catch(error){feedback.textContent=error instanceof Error?error.message:'Could not update pin.'}
+        finally{field.disabled=false}
+      }
+      pins.append(toggle)
+    }
+    const entries=[rows.find(a=>a.id==='apps'),...rows.filter(a=>a.visible&&a.pinned&&!['apps','settings'].includes(a.id)),rows.find(a=>a.id==='settings')]
     for(const pin of entries){
       if(!pin || !Object.hasOwn(icons,pin.icon)) continue
       const item=document.createElement('span')
@@ -137,7 +162,8 @@ export function mountStudio(root:HTMLElement):void {
       applyIcon(item,pin.icon_image)
       dock.append(item)
     }
-  }).catch(()=>{dock.textContent='Pins unavailable'})
+  }
+  void adminRequest('apps','GET').then(renderPins).catch(()=>{dock.textContent='Pins unavailable'})
   let saved:Studio, settings:Settings, selected:string
   let upload:Wallpaper|undefined, remove:string|undefined
   function walls() {

@@ -30,8 +30,9 @@ let prefs = defaults, minimized = false
 let lastFocus: HTMLElement | undefined
 let restorePreview: (()=>void) | undefined
 let active: Panel | null = null
+const previewDefaults=new URLSearchParams(location.search).get('preview')==='defaults'
 let saved: unknown
-try { saved = JSON.parse(localStorage.getItem(key) ?? 'null') } catch {}
+try { if(!previewDefaults) saved = JSON.parse(localStorage.getItem(key) ?? 'null') } catch {}
 prefs = reconcile(saved, favorites)
 function refreshPreferences() {
   const ids = launcherIds(apps)
@@ -385,6 +386,7 @@ async function settings(){
     saved=overrides
     renderDock()
     closeWindow()
+    if(previewDefaults)return
     try{
       if(pendingPhoto && draft.wall===localId) await photoStore(pendingPhoto)
       else if(forgetPhoto) await photoStore(null)
@@ -446,6 +448,6 @@ function clock(){
 }
 paint(prefs.wall)
 renderDock()
-const ready=Promise.all([loadCatalog(),loadStudio(),loadPhoto()])
+const ready=Promise.all([loadCatalog(),loadStudio(),previewDefaults?undefined:loadPhoto()])
 clock()
 setInterval(clock,10000)

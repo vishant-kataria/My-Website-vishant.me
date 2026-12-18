@@ -49,3 +49,6 @@
 @container (width < 320px) {
   .studio .st-pair {grid-template-columns:1fr}
 }
+
+.studio .st-pins button[aria-pressed=true]{background:var(--mint)}
+.studio .st-pins{flex-wrap:wrap}

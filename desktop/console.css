@@ -30,3 +30,12 @@ body.console{background:var(--paper);overflow:auto;height:auto;display:block;pad
 .mast{font-size:14px;gap:12px}.mast .brand{font-size:12px}
 }
 @media(max-width:700px){.overview{grid-template-columns:1fr}.mast small{display:block}.mast a[target]{margin-right:auto}}
+
+#sections .shortcuts,#sections footer{padding:12px;display:grid;gap:12px;white-space:nowrap}
+#sections .shortcuts{border-top:2px solid #21183833}
+#sections small{font: bold 14px monospace;color:#635b75}
+#sections .shortcuts small{text-transform:uppercase}
+#sections footer{margin-top:auto}
+#sections a:hover{text-decoration:underline}
+@media(min-width:961px){#sections{position:sticky;top:0;max-height:calc(100dvh - 62px);overflow:auto}}
+@media(max-width:960px){#sections .shortcuts,#sections footer{display:flex;align-items:center;border:0;margin:0;padding:8px}#sections .shortcuts small{display:none}}

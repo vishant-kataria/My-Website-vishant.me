@@ -1,4 +1,4 @@
-![Vishant OS](docs/showcase/banner.png)
+![Vishant OS](docs/showcase/banner.jpg)
 
 # Vishant OS
 

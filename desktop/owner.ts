@@ -1,3 +1,4 @@
+import {publishedWallpaper, wallpaperURL} from './wallpaper.js'
 import {adminRequest} from './owner-api.js'
 import {select} from './console.js'
 const shell=document.getElementById('console')!
@@ -35,7 +36,14 @@ const timer = document.querySelector<HTMLElement>('#timer')!
 let interval: number | undefined
 let pending = false
 
+async function loginWallpaper(){
+  const settings=await publishedWallpaper()
+  document.body.style.setProperty('--login-wall',wallpaperURL(settings?.wall))
+}
+void loginWallpaper()
+
 function locked(message: string) {
+  if(!shell.hidden)void loginWallpaper()
   document.querySelectorAll('dialog').forEach(d=>d.close())
   document.getElementById('view')!.replaceChildren()
   shell.hidden=true

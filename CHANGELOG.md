@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0.1 — 2026-12-18
+
+- Wait for the published wallpaper and local preferences before painting the desktop or Projects. Show the published wallpaper on owner sign-in, including after sign-out.
+
 ## v1.2.0.0 — 2026-12-18
 
 - Replaced the public Projects list with a resizable Explorer on the desktop and at /projects/. Search by name, description or technology. Press Space for Quick Look and use the square button to maximize or restore.

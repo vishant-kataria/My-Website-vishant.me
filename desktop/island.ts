@@ -60,7 +60,7 @@ function tick(now: number){
 }
 function sync(){
   cancelAnimationFrame(frame)
-  canvas.hidden=reduce.matches || document.hidden || (document.body.dataset.wall ?? 'island')!=='island'
+  canvas.hidden=reduce.matches || document.hidden || document.body.dataset.wall!=='island'
   if(!canvas.hidden){resize();frame=requestAnimationFrame(tick)}
 }
 window.addEventListener('resize',sync)

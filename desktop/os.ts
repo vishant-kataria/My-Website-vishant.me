@@ -1,4 +1,5 @@
-import { applyIcon, createCatalog, fromPublished, icons, isWebp, launcherIds, reconcile, type App, type AppId, type Panel, type Wallpaper } from './catalog.js'
+import {walls, localId, publishedWallpaper, wallpaperURL} from './wallpaper.js'
+import { applyIcon, createCatalog, fromPublished, icons, launcherIds, reconcile, type App, type AppId, type Panel, type Wallpaper } from './catalog.js'
 import { projects } from './explorer.js'
 import './island.js'
 function $<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -11,11 +12,7 @@ const mobile = matchMedia('(max-width:740px)')
 const fallback = createCatalog($<HTMLAnchorElement>('#resume').href)
 let apps: Record<string,App> = fallback
 let { drawer: drawerIds, favorites } = launcherIds(apps)
-const walls = new Map([
-  ['island',{name:'Island',image:'/desktop/island.png'}],
-  ['meadow',{name:'Meadow',image:'/desktop/meadow.png'}]
-])
-const localId = 'local:photo'
+let wallpaperReady=false
 let defaultWall = 'island'
 let defaults = reconcile(null, favorites)
 const key = 'vishant-os-v1'
@@ -47,32 +44,16 @@ async function loadCatalog(){
   refreshPreferences()
 }
 async function loadStudio(){
-  try {
-    const response=await fetch('/api/studio',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)})
-    if(!response.ok) return
-    const {settings:s,wallpapers}=await response.json()
-    for(const w of wallpapers) {
-      if(w?.visible===true && typeof w.id==='string' && w.id!==localId && !walls.has(w.id) &&
-        typeof w.name==='string' && (isWebp(w.image) ||
-          (/^wall-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(w.id) && w.image==='/api/wallpaper?id='+w.id))) {
-        walls.set(w.id,{name:w.name,image:w.image})
-      }
-    }
-    if(walls.has(s.wall)) defaultWall=s.wall
+  const s=await publishedWallpaper()
+  if(s){
+    if(walls.has(s.wall))defaultWall=s.wall
     const limit=(n:number,min:number,max:number,fallback:number)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback
     const {body}=document
-    body.dataset.fit=body.style.backgroundSize=s.fit==='contain'?'contain':'cover'
-    body.dataset.x=String(limit(s.x,0,100,50))
-    body.dataset.y=String(limit(s.y,0,100,50))
-    body.style.backgroundPosition=body.dataset.x+'% '+body.dataset.y+'%'
     body.dataset.position=['top','left','right','bottom'].includes(s.position)?s.position:'bottom'
     dock.style.setProperty('--size',limit(s.size,28,86,64)+'px')
     dock.style.setProperty('--gap',limit(s.gap,4,36,24)+'px')
     for(const key of ['labels','zoom','dim','floating']) dock.classList.toggle(key,s[key]===true)
-    maximize(false)
-    panel.removeAttribute('style')
-    refreshPreferences()
-  } catch { /* The desktop works with bundled artwork offline. */ }
+  }
 }
 function photoStore(photo?: string|null): Promise<string|undefined>{
   return new Promise((resolve,reject)=>{
@@ -100,8 +81,9 @@ async function loadPhoto(){
   }catch{ /* Storage may be disabled in private browsing. */ }
 }
 function paint(wall: Wallpaper) {
+  if(!wallpaperReady)return
   document.body.dataset.wall=wall
-  document.body.style.backgroundImage='url("'+walls.get(wall)!.image+'")'
+  document.body.style.backgroundImage=wallpaperURL(wall)
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K,text?: string,cls?: string) {
   const el = document.createElement(tag)
@@ -412,9 +394,12 @@ async function settings(){
 function clock(){
   $('time').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})
 }
-paint(prefs.wall)
 renderDock()
-const ready=Promise.all([loadCatalog(),loadStudio(),previewDefaults?undefined:loadPhoto()])
+const background=Promise.all([loadStudio(),previewDefaults?undefined:loadPhoto()]).then(()=>{
+  wallpaperReady=true
+  refreshPreferences()
+})
+const ready=Promise.all([loadCatalog(),background])
 if(location.hash==='#bin')show('bin',$('.projects'))
 else if(/^\/projects(?:\/index\.html|\/)?$/.test(location.pathname)||location.hash==='#projects'||new URLSearchParams(location.search).get('view')==='projects')show('projects',$('.projects'))
 clock()

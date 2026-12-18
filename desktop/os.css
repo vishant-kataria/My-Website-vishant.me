@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Press+Start+2P&display=swap');
 *{box-sizing:border-box}
 :root{--ink:#201935;--paper:#fff6de;--yellow:#ffda48;--mint:#71e8bf;--pink:#ff8dae;--blue:#8be0ff;--lav:#c6acff;--line:3px solid var(--ink);--shadow:4px 4px var(--ink)}
-body{margin:0;background:#191237 url(island.png) center/cover no-repeat;height:100dvh;overflow:hidden;color:var(--ink);font:700 18px 'Space Grotesk',Arial,sans-serif}
+body{margin:0;background:#191237 var(--login-wall,none) center/cover no-repeat;height:100dvh;overflow:hidden;color:var(--ink);font:700 18px 'Space Grotesk',Arial,sans-serif}
 [hidden]{display:none!important}
 a,button,input{color:inherit;font:inherit;text-decoration:none}
 button,a{cursor:pointer}

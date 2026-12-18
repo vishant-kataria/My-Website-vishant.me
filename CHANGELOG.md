@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.0.1 — Shared CV and portfolio updates · 2026-12-18
+
+- Vishant OS and the portfolio now open the same PDF at [View CV](/api/cv). Replace it from **Manage Portfolio → Welcome → CV**. Confirming an upload publishes it immediately without publishing other drafts.
+- Guestbook verification starts in the background when the portfolio opens. Only sending a message requires verification.
+- Replaced section chimes with optional ambient music. It fades between chords and pauses when the tab is hidden.
+
 ## v1.3.0.0 — Portfolio and guestbook · 2026-12-18
 
 - Start desktop, Projects and sign-in wallpapers before settings arrive. Serve smaller WebPs, local fonts and cached thumbnails, with private Azure storage for uploaded wallpapers and photos.

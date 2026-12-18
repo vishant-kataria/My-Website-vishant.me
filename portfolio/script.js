@@ -254,22 +254,23 @@ function renderLetters(letters) {
   });
 }
 
-// Load the third-party check only when someone starts writing a note.
+// Verify in the background. Only sending a letter requires a token.
 function guestbookCheck(form, siteKey) {
   const container = el('div');
   const feedback = el('p');
   feedback.setAttribute('role', 'status');
   form.querySelector('.actions').before(container, feedback);
-  let widget, token = '', started = false;
+  let widget, token = '', started = false, waiting = false;
   const failed = () => {
     token = '';
+    waiting = false;
     feedback.textContent = 'Verification failed. Allow Cloudflare challenges and reload to try again.';
     return true;
   };
   function start() {
     if (started) return;
     started = true;
-    feedback.textContent = 'Verifying…';
+
     const script = el('script');
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.onerror = failed;
@@ -279,18 +280,33 @@ function guestbookCheck(form, siteKey) {
           sitekey: siteKey, action: 'guestbook', theme: 'light',
           appearance: 'interaction-only', size: container.clientWidth < 300 ? 'compact' : 'flexible',
           'response-field': false,
-          callback(value) { token = value; feedback.textContent = ''; },
+          callback(value) {
+            token = value;
+            feedback.textContent = '';
+            if (waiting) {
+              waiting = false;
+              form.requestSubmit();
+            }
+          },
           'error-callback': failed,
-          'expired-callback'() { token = ''; feedback.textContent = 'Verifying…'; },
+          'refresh-expired': 'auto',
+          'expired-callback'() { token = ''; },
           'before-interactive-callback'() { feedback.textContent = 'Complete the check above to send your note.'; }
         });
       } catch { failed(); }
     };
     document.head.append(script);
   }
-  form.addEventListener('focusin', start, { once: true });
+  start();
+  form.addEventListener('input', () => { waiting = false; });
   return {
-    response() { start(); return token; },
+    response() {
+      if (!token) {
+        waiting = true;
+        if (!feedback.textContent) feedback.textContent = 'Preparing to send…';
+      }
+      return token;
+    },
     reset() {
       token = '';
       window.turnstile.reset(widget);
@@ -371,48 +387,67 @@ function enableMenu() {
   });
 }
 
-function enableChimes() {
+function enableMusic() {
   const toggle = $('#chime');
   if (!window.AudioContext) {
     toggle.hidden = true;
     return;
   }
-  let audio, enabled = false, timer;
-  const steps = [$('#welcome'), ...document.querySelectorAll('main section:not([hidden]):not(#welcome)'), $('#story')];
-  const pitch = [392, 440, 523.25, 587.33, 659.25, 783.99, 880];
-  const current = () => steps.findLastIndex(section =>
-    section.getClientRects().length && section.getBoundingClientRect().top <= innerHeight * .48);
-  let last = current();
-  function play(index) {
-    const oscillator = audio.createOscillator();
-    const volume = audio.createGain();
-    const now = audio.currentTime;
-    oscillator.frequency.value = pitch[Math.max(0, index) % pitch.length];
-    volume.gain.setValueAtTime(0, now);
-    volume.gain.linearRampToValueAtTime(.055, now + .012);
-    volume.gain.exponentialRampToValueAtTime(.0001, now + .75);
-    oscillator.connect(volume).connect(audio.destination);
-    oscillator.start(now);
-    oscillator.stop(now + .8);
+  let audio, master, enabled = false, pauseTimer;
+  function compose() {
+    audio = new AudioContext();
+    master = audio.createGain();
+    master.gain.value = 0;
+    master.connect(audio.destination);
+
+    // Eight slow, overlapping chords. Each voice swells and recedes without a percussive attack.
+    const chords = [
+      [50, 57, 61, 66, 76], [45, 57, 61, 64, 71],
+      [47, 54, 62, 69, 73], [43, 55, 62, 66, 71],
+      [42, 54, 57, 64, 69], [43, 50, 59, 62, 69],
+      [50, 57, 64, 66, 73], [45, 52, 59, 62, 69]
+    ];
+    const wave = audio.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, .18, .06, .02]));
+    let beat = 0, next = audio.currentTime;
+    function schedule() {
+      if (audio.state === 'closed') return;
+      if (next < audio.currentTime) next = audio.currentTime;
+      while (next < audio.currentTime + 16) {
+        chords[beat++ % chords.length].forEach((note, i) => {
+          const voice = audio.createOscillator();
+          const gain = audio.createGain();
+          voice.setPeriodicWave(wave);
+          voice.frequency.value = 440 * 2 ** ((note - 69) / 12);
+          const start = next + [0, .3, .8, 1.5, 3][i];
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime([.043, .028, .023, .017, .009][i], start + 3);
+          gain.gain.linearRampToValueAtTime(0, start + 11);
+          voice.connect(gain).connect(master);
+          voice.start(start);
+          voice.stop(start + 11);
+        });
+        next += 8;
+      }
+    }
+    schedule();
+    audio.onstatechange = schedule;
+    setInterval(() => { if (audio.state === 'running') schedule(); }, 4000);
   }
-  toggle.addEventListener('click', async () => {
-    audio ??= new AudioContext();
-    await audio.resume();
-    enabled = !enabled;
+  function update() {
+    clearTimeout(pauseTimer);
+    const playing = enabled && !document.hidden;
+    if (playing) audio.resume();
+    master.gain.setTargetAtTime(playing ? 1 : 0, audio.currentTime, playing ? .5 : .075);
+    if (!playing) pauseTimer = setTimeout(() => audio.suspend(), 450);
     toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.title = enabled ? 'Turn off section chimes' : 'Turn on section chimes';
-    last = current();
-    if (enabled) play(last);
+    toggle.title = enabled ? 'Pause ambient music' : 'Play ambient music';
+  }
+  toggle.addEventListener('click', () => {
+    if (!audio) compose();
+    enabled = !enabled;
+    update();
   });
-  window.addEventListener('scroll', () => {
-    if (!enabled) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const next = current();
-      if (enabled && next !== last && !document.hidden) play(next);
-      last = next;
-    }, 100);
-  }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (audio) update(); });
 }
 
 function render({ data, letters, siteKey }) {
@@ -438,7 +473,7 @@ function render({ data, letters, siteKey }) {
   if (!$('#sections').children.length && !$('#contact a:not([hidden])')) $('#menu').hidden = true;
   enableMenu();
   enableReading(data.intro.name);
-  enableChimes();
+  enableMusic();
   revealOnScroll();
 }
 

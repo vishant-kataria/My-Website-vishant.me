@@ -50,11 +50,12 @@ http.createServer(async (req, res) => {
     } catch { res.writeHead(400).end('Request failed'); }
     return;
   }
-  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
+  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:desktop|projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
   if (!extname(path) && !path.endsWith('/')) return res.writeHead(302,{Location:path+'/'}).end();
   const file = path.endsWith('/') ? path+'index.html' : path;
   try {
-    const content = await readFile(new URL('.'+file,import.meta.url));
+    const root = file.startsWith('/desktop/') ? './dist' : '.';
+    const content = await readFile(new URL(root+file,import.meta.url));
     res.writeHead(200,{'Content-Type':types[extname(file)]}).end(content);
   } catch { res.writeHead(404).end(); }
 }).listen(4173,'127.0.0.1',() => console.log('Local website at '+origin));

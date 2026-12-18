@@ -1,0 +1,12 @@
+{
+  "name": "vishant-os",
+  "private": true,
+  "scripts": {
+    "build": "node build-site.mjs",
+    "typecheck": "tsc --noEmit",
+    "dev": "npm run build && node --env-file=.env.local local-server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

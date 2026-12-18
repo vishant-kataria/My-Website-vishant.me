@@ -1,122 +1,47 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vishant Kataria | Projects &amp; Portfolio</title>
-  <meta name="description" content="Explore Vishant Kataria’s software projects, browse his portfolio, and try the HTML exercises where he started learning web development.">
-  <link rel="canonical" href="https://vishant.me/">
-  <link rel="icon" href="learnings/image/fevicone_new_best.png" type="image/x-icon">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #1f2226 0%, #111214 100%);
-      color: #f0f0f0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .container {
-      text-align: center;
-      padding: 40px 24px;
-    }
-
-    h1 {
-      font-size: 2.2rem;
-      font-weight: 600;
-      letter-spacing: -0.5px;
-      margin-bottom: 6px;
-      color: #fff;
-    }
-
-    .subtitle {
-      color: #9da3a8;
-      font-size: 0.95rem;
-      margin-bottom: 48px;
-    }
-
-    .links {
-      display: flex;
-      gap: 20px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .link-card {
-      display: block;
-      text-decoration: none;
-      background: rgba(255, 255, 255, 0.03);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 28px 36px;
-      min-width: 200px;
-      transition: all 0.3s ease;
-    }
-
-    .link-card:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.15);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-      transform: translateY(-3px);
-    }
-
-    .link-card .icon {
-      font-size: 1.6rem;
-      margin-bottom: 10px;
-    }
-
-    .link-card .label {
-      font-size: 1rem;
-      font-weight: 500;
-      color: #f0f0f0;
-    }
-
-    .link-card .desc {
-      font-size: 0.8rem;
-      color: #999;
-      margin-top: 4px;
-    }
-
-    footer {
-      position: fixed;
-      bottom: 20px;
-      color: #666;
-      font-size: 0.75rem;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vishant OS • Vishant Kataria</title>
+<meta name="description" content="Explore Vishant Kataria's projects, links and HTML experiments on a pixel-art desktop.">
+<link rel="canonical" href="https://vishant.me/">
+<link rel="icon" href="/learnings/image/fevicone_new_best.png">
+<link rel="stylesheet" href="/desktop/os.css">
+<script type="module" src="/desktop/os.js"></script>
 </head>
 <body>
-  <div class="container">
-    <h1>vishant.me</h1>
-    <p class="subtitle">welcome to my corner of the internet</p>
-
-    <div class="links">
-      <a href="/learnings/" class="link-card">
-        <div class="icon">📖</div>
-        <div class="label">HTML Learnings</div>
-        <div class="desc">where it all started</div>
-      </a>
-      <a href="/projects/" class="link-card">
-        <div class="icon">🛠️</div>
-        <div class="label">All Projects</div>
-        <div class="desc">things i've built</div>
-      </a>
-      <a href="/portfolio/" class="link-card">
-        <div class="icon">💼</div>
-        <div class="label">Portfolio</div>
-        <div class="desc">my professional journey</div>
-      </a>
-    </div>
-  </div>
-
-  <footer>&copy; vishant kataria</footer>
+<header><a class="brand" href="/">V! OS</a>
+<button data-app="apps">All apps</button><button data-app="settings">Customize</button>
+<a class="projects" href="/projects/" data-app="projects">Projects</a>
+<a href="https://drive.google.com/file/d/1NUjPWzxQkNzDd1rHjvXV_33o3D51pTnB/view?usp=sharing" id="resume" target="_blank" rel="noopener">Resume ↗</a>
+<time></time></header>
+<main>
+<section class="window" id="welcome">
+<div class="bar">hello.txt<button aria-label="Close greeting" id="dismiss">×</button></div>
+<div class="intro"><h1>Hi, I’m Vishant!</h1>Welcome to my desktop.
+<a class="btn" href="/projects/" data-app="projects">My projects →</a></div>
+</section>
+<noscript><a class="btn" href="/portfolio/">Portfolio</a> <a class="btn" href="/learnings/">HTML lab</a></noscript>
+</main>
+<div id="shade" hidden></div>
+<section class="window" id="panel" hidden aria-labelledby="title">
+<div class="bar" id="handle"><span id="title"></span><button id="min" aria-label="Minimize">−</button><a id="max" aria-label="Full projects page" href="/projects/">□</a><button id="close" aria-label="Close">×</button></div>
+<div id="content"></div>
+</section>
+<nav aria-label="Dock"></nav>
+<template id="projectView">
+<div class="row"><h2>My projects</h2><input type="search" placeholder="Search projects…" aria-label="Search projects"></div>
+<h3>Featured</h3><div id="featured"></div>
+<h3>Project directory</h3><div id="directory" aria-live="polite"></div>
+<a class="more" href="/projects/">Open full page ↗</a>
+</template>
+<template id="settingsView">
+<h2>Wallpaper</h2><div class="choices">
+<button data-wall="island">Island · Default</button><button data-wall="meadow">Meadow</button></div>
+<h2>Dock favorites</h2><p>Drag to reorder or use the arrow buttons. Uncheck to hide.</p>
+<div id="favorites"></div>
+<div class="row"><small id="storage">Preferences stay in this browser</small><button id="reset" class="btn">Reset</button><button class="btn" id="apply">Apply</button></div>
+</template>
 </body>
 </html>

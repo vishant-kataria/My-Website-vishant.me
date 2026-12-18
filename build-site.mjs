@@ -1,5 +1,6 @@
 import { cp, mkdir, copyFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { checkTree, maintenance } from './server/secret-check.mjs';
 
 for (const dir of ['api', 'server', 'password verification', 'portfolio', 'projects', 'learnings']) {
@@ -8,8 +9,11 @@ for (const dir of ['api', 'server', 'password verification', 'portfolio', 'proje
 
 await mkdir('dist', { recursive: true });
 await copyFile('index.html', 'dist/index.html');
+await checkTree('desktop', false);
+execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
+await cp('desktop', 'dist/desktop', { recursive: true, filter: path => !path.endsWith('.ts') });
 for (const dir of ['portfolio', 'projects', 'learnings']) {
-  await cp(dir, 'dist/' + dir, { recursive: true, filter: path => !maintenance.has(basename(path)) });
+  await cp(dir, 'dist/' + dir, { recursive: true, filter: path => !path.endsWith('.d.mts') && !maintenance.has(basename(path)) });
 }
 await checkTree('dist', true);
 console.log('Public build passed credential and maintenance file checks.');

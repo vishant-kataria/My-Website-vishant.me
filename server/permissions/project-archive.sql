@@ -19,7 +19,7 @@ BEGIN
   CREATE POLICY manage_project_rows ON public.projects TO site_projects_admin USING (true) WITH CHECK (true);
 
   UPDATE public.projects SET status='archived',
-    github_url='https://github.com/vishant-kataria/Yt_video_download',
+    github_url='https://github.com/vishant-kataria/video-downloader',
     description='An early YouTube downloader. Currently discontinued.'
     WHERE id=11 AND type='local' AND name ILIKE '%downloader%';
   UPDATE public.projects SET featured=true
@@ -27,7 +27,7 @@ BEGIN
        OR (id=24 AND rtrim(deployed_url,'/')='https://payments.vishant.me');
   INSERT INTO public.projects(name,type,deployed_url,local_url,project_path,start_cmd,drive_link,status,github_url,description,tags)
     SELECT 'HTML Lab','deployed','https://vishant.me/learnings/','','','','','archived',
-      'https://github.com/vishant-kataria/My-Website-vishant.me',
+      'https://github.com/vishant-kataria/vishant-os',
       'My first HTML exercises and experiments. Kept as a record of where I started.', '["HTML","CSS","JavaScript"]'::jsonb
     WHERE NOT EXISTS (SELECT 1 FROM public.projects WHERE deployed_url='https://vishant.me/learnings/');
   UPDATE public.projects SET status='archived',featured=false WHERE deployed_url='https://vishant.me/learnings/';

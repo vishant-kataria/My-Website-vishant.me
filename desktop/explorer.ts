@@ -227,7 +227,7 @@ export async function projects(content:HTMLElement,bin=false){
     if(rows.length && data.every(p=>p && !('status' in Object(p))) &&
        !rows.some(p=>/^html labs?$/i.test(p.name.trim())||p.deployed_url==='https://vishant.me/learnings/')){
       rows.push({id:'lab',name:'HTML Lab',status:'archived',deployed_url:null,
-        github_url:'https://github.com/vishant-kataria/My-Website-vishant.me',
+        github_url:'https://github.com/vishant-kataria/vishant-os',
         description:'My first HTML exercises and experiments. Kept as a record of where I started.',
         tags:['HTML','CSS','JavaScript']})
     }

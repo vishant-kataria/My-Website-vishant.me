@@ -23,7 +23,7 @@ Vercel deploys the website from `main`. GitHub Releases are published separately
 1. Choose the next four-part version. Update the footer in `admin/index.html` and add one section at the top of [CHANGELOG.md](CHANGELOG.md) using the format below. Include user-visible changes and any required operator steps. Use absolute URLs for website links.
 2. Run the checks, review the diff, then merge the release commit into `main`. Check the Vercel deployment, live routes and version label.
 3. Create an annotated tag on the verified commit and push that tag. For example, replace the placeholders in `git tag -a VERSION COMMIT -m "Vishant OS VERSION"` and `git push origin refs/tags/VERSION`.
-4. Verify [Actions](https://github.com/vishant-kataria/My-Website-vishant.me/actions/workflows/release.yml) and [Releases](https://github.com/vishant-kataria/My-Website-vishant.me/releases). The workflow publishes the tagged changelog section and marks the version latest. It skips existing releases.
+4. Verify [Actions](https://github.com/vishant-kataria/vishant-os/actions/workflows/release.yml) and [Releases](https://github.com/vishant-kataria/vishant-os/releases). The workflow publishes the tagged changelog section and marks the version latest. It skips existing releases.
 
 ```markdown
 ## vX.Y.Z.W — Short release title · YYYY-MM-DD

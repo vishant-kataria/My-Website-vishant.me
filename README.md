@@ -1,6 +1,6 @@
 # Vishant OS
 
-[Live desktop](https://vishant.me/) · [Portfolio](https://vishant.me/portfolio/) · [Projects](https://vishant.me/projects/) · [Releases](https://github.com/vishant-kataria/My-Website-vishant.me/releases) · [Changelog](CHANGELOG.md)
+[Live desktop](https://vishant.me/) · [Portfolio](https://vishant.me/portfolio/) · [Projects](https://vishant.me/projects/) · [Releases](https://github.com/vishant-kataria/vishant-os/releases) · [Changelog](CHANGELOG.md)
 
 Vishant Kataria’s personal website opens as a desktop. Visitors can launch apps, explore projects, change their wallpaper or open a standalone portfolio. The owner manages content, appearance and guestbook messages through a separate console.
 

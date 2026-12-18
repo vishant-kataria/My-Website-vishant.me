@@ -107,7 +107,7 @@ function tile(id: AppId) {
 function shortcut(id: AppId) {
   const app = apps[id]
   const { name } = app
-  const el = app.mode === 'window' ? node('button') : link('',app.url)
+  const el = app.mode === 'window' ? node('button') : link('',app.url === 'https://vishant.me/api/cv' ? location.origin + '/api/cv' : app.url)
   el.className = 'launch'
   if (app.mode === 'window') el.dataset.app = app.panel
   el.setAttribute('aria-label',name)

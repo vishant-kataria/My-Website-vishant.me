@@ -31,6 +31,8 @@ export function createDemoStore(folder,photos) {
   const photo = id => join(folder,id+'.webp');
   const stored = id => join(folder,'photo-'+id+'.webp');
   return {
+    cv() { return state.cv; },
+    replaceCv(cv) { persist({...state,cv}); },
     load(owner) {
       if (owner) return {data:state.draft,revision:state.revision,letters:state.letters};
       return {data:state.published,letters:state.letters.filter(l=>l.status==='published')

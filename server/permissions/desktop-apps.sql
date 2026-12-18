@@ -35,7 +35,7 @@ BEGIN
     ('lab', 'HTML lab', 'lab', 'lav', 40, true, true, 'page', '/learnings/'),
     ('settings', 'Customize', 'settings', 'blue', 50, true, false, 'window', 'settings'),
     ('about', 'About', 'about', 'pink', 60, true, false, 'page', '/portfolio/'),
-    ('resume', 'Resume', 'resume', 'yellow', 70, true, false, 'external', 'https://drive.google.com/file/d/1NUjPWzxQkNzDd1rHjvXV_33o3D51pTnB/view?usp=sharing'),
+    ('resume', 'Resume', 'resume', 'yellow', 70, true, false, 'external', 'https://vishant.me/api/cv'),
     ('email', 'Email', 'email', 'mint', 80, true, false, 'email', 'mailto:vishantkataria161@gmail.com'),
     ('wall', 'Wallpaper', 'wall', 'blue', 90, true, false, 'window', 'settings');
 

@@ -213,7 +213,33 @@ function editor(root:HTMLElement,data:Portfolio,letters:Letter[],revision:string
     pane.replaceChildren(el('h2','',tabs[active]))
     if(active==='welcome'){
       const {intro,social}=data
+      const cv=el('input')
+      cv.type='file'
+      cv.accept='application/pdf,.pdf'
+      cv.hidden=true
+      const view=el('a','','View current CV ↗')
+      view.href='/api/cv'
+      view.target='_blank'
+      view.rel='noopener'
+      const actions=el('div','pf-actions')
+      actions.append(view,cv,button('Upload new CV',()=>cv.click()))
+      cv.onchange=()=>{
+        const file=cv.files?.[0]
+        cv.value=''
+        if(!file)return
+        if(!file.name.toLowerCase().endsWith('.pdf')||file.size>2097152||!file.size)
+          return say('Choose a PDF up to 2 MB.',true)
+        if(!confirm('Publish '+file.name+' as your public CV on both the portfolio and Vishant OS now?'))return
+        void busy('Updating CV…',async()=>{
+          const bytes=new Uint8Array(await file.arrayBuffer())
+          let raw=''
+          for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192))
+          await call('replace-cv',{pdf:btoa(raw)})
+          say('CV updated on both sites. Other edits are unchanged.')
+        })
+      }
       pane.append(
+        el('h2','','CV'),el('p','','PDF up to 2 MB. Replaces the public CV on both sites immediately after confirmation.'),actions,
         field('Name',intro.name,v=>intro.name=v),field('Greeting',intro.greeting,v=>intro.greeting=v),
         field('Headline',intro.title,v=>intro.title=v),field('First line',intro.line1,v=>intro.line1=v),
         field('Second line',intro.line2,v=>intro.line2=v),imageEditor(intro,true),

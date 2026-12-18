@@ -15,7 +15,7 @@ const publicRoutes = new Map([
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
-  if (['portfolio','portfolio-image','letter'].includes(req.query.action))
+  if (['cv','portfolio','portfolio-image','letter'].includes(req.query.action))
     return publicPortfolio(req,res,req.query.action);
   if(req.method==='GET' && req.query.action==='wallpaper'){
     try {return await serveWallpaper(res,(q,p)=>queryDatabase(process.env.PROJECTS_READ_DATABASE_URL,q,p),req.query.id,false,req.query.size)}

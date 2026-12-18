@@ -100,3 +100,21 @@ test('demo authorization is loopback-only and cannot authorize production reques
     'content-type':'application/json','x-csrf-token':session.data.csrf}},res,'portfolio');
   assert.equal(res.statusCode,401);
 });
+
+test('CV is served inline, survives invalid replacements and is separate from portfolio drafts',async t=>{
+  const {store,folder,data}=fixture(t);
+  const bytes=Buffer.from('%PDF-1.7\n%%EOF\n');
+  const replace=pdf=>managePortfolio(store,{action:'replace-cv',pdf});
+  await replace(bytes.toString('base64'));
+  for(const invalid of ['ZmFrZQ==','A'.repeat(2796205),null])
+    await assert.rejects(replace(invalid),{status:400});
+  await managePortfolio(store,{action:'save',revision:'1',data});
+  const headers={};
+  const res={setHeader(k,v){headers[k]=v;},end(body){this.body=body;}};
+  await publicPortfolio({method:'GET'},res,'cv',createDemoStore(folder),true);
+  assert.equal(res.statusCode,200);
+  assert.deepEqual(res.body,bytes);
+  assert.equal(headers['Content-Type'],'application/pdf');
+  assert.match(headers['Content-Disposition'],/^inline/);
+  assert.equal(headers['Cache-Control'],'no-store');
+});

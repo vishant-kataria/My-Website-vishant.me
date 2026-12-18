@@ -105,7 +105,7 @@ export function fromPublished(data: unknown, fallback: ReturnType<typeof createC
     let launch: Launch
     switch (row.mode) {
       case 'window': launch = {mode:row.mode,panel:row.destination}; break
-      case 'external': launch = {mode:row.mode,url:row.destination}; break
+      case 'external': launch = {mode:row.mode,url:row.id==='resume' ? fallback.resume.url : row.destination}; break
       case 'page': launch = {mode:row.mode,url:row.destination}; break
       case 'email': launch = {mode:row.mode,url:row.destination}; break
     }

@@ -26,13 +26,13 @@ http.createServer(async (req, res) => {
   if (req.headers.host !== address) return res.writeHead(403).end();
   const path = new URL(req.url, origin).pathname;
   req.query=Object.fromEntries(new URL(req.url,origin).searchParams);
-  const publicRoute = ['/api/portfolio','/api/portfolio-image','/api/letter'].includes(path);
+  const publicRoute = ['/api/cv','/api/portfolio','/api/portfolio-image','/api/letter'].includes(path);
   if (publicRoute || (demo && (path.startsWith('/api/') || path.startsWith('/projects/api/')))) {
     const chunks = [];
     let size = 0;
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > (path==='/projects/api/portfolio' ? 710000 : 65536)) return res.writeHead(413).end();
+      if (size > (path==='/projects/api/portfolio' ? 2900000 : 65536)) return res.writeHead(413).end();
       chunks.push(chunk);
     }
     try { req.body = size ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}; }
@@ -49,7 +49,7 @@ http.createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) {
       body += chunk.toString('latin1');
-      if (body.length > (['/projects/api/studio','/projects/api/projects','/projects/api/portfolio'].includes(path)?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
+      if (body.length > (path==='/projects/api/portfolio'?2900000:['/projects/api/studio','/projects/api/projects','/projects/api/portfolio'].includes(path)?710000:path==='/projects/api/apps'?65536:16384)) return res.writeHead(413).end();
     }
     try { req.body = body ? JSON.parse(Buffer.from(body,'latin1').toString('utf8')) : {}; }
     catch { return res.writeHead(400).end(); }

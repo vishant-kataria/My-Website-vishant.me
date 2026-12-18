@@ -4,6 +4,12 @@ import { assetStore } from './asset-store.mjs';
 // Only authenticated owner routes use the admin role.
 export function portfolioStore(sql, storage = assetStore()) {
   return {
+    async cv() {
+      return (await sql('SELECT pdf FROM public.portfolio_cv WHERE singleton'))[0]?.pdf;
+    },
+    async replaceCv(pdf) {
+      await sql('INSERT INTO public.portfolio_cv (pdf) VALUES ($1) ON CONFLICT (singleton) DO UPDATE SET pdf=excluded.pdf',[pdf]);
+    },
     async load(owner) {
       const [profile, letters] = await Promise.all([
         sql(owner

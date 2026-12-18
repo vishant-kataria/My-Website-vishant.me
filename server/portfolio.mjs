@@ -101,6 +101,17 @@ export function imageIds(data) {
 
 export async function managePortfolio(store, body) {
   const {action,id,status,revision} = body;
+  if (action === 'replace-cv') {
+    const pdf = body.pdf;
+    if (typeof pdf !== 'string' || pdf.length > 2796204) throw fail(400,'Choose a PDF up to 2 MB.');
+    const bytes = Buffer.from(pdf,'base64');
+    if (bytes.length > 2097152 || bytes.toString('base64') !== pdf ||
+        !bytes.subarray(0,8).toString('latin1').startsWith('%PDF-') ||
+        !bytes.subarray(-1024).toString('latin1').trimEnd().endsWith('%%EOF'))
+      throw fail(400,'Choose a valid PDF up to 2 MB.');
+    await store.replaceCv(pdf);
+    return {ok:true};
+  }
   if (action === 'load') return store.load(true);
   if (action === 'save' || action === 'publish') {
     if (typeof revision !== 'string' || !/^\d{1,18}$/.test(revision)) throw fail(409,'Refresh the portfolio and try again.');
@@ -168,6 +179,19 @@ export async function publicPortfolio(req,res,action,demo,local=false) {
   const connection = process.env.PROJECTS_READ_DATABASE_URL;
   const store = demo || portfolioStore((q,p) => queryDatabase(connection,q,p));
   try {
+    if (action === 'cv') {
+      if (!['GET','HEAD'].includes(req.method)) throw fail(405,'Unsupported method.');
+      const pdf = await store.cv();
+      if (!pdf) throw fail(404,'CV unavailable.');
+      const bytes = Buffer.from(pdf,'base64');
+      res.setHeader('Content-Type','application/pdf');
+      res.setHeader('Content-Disposition','inline; filename="Vishant-Kataria-CV.pdf"');
+      res.setHeader('X-Content-Type-Options','nosniff');
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Length',bytes.length);
+      res.statusCode = 200;
+      return res.end(req.method === 'HEAD' ? undefined : bytes);
+    }
     if (action === 'portfolio-image' && req.method === 'GET')
       return await portfolioImage(res,store,req.query.id);
     if (req.method !== 'POST') throw fail(405,'Unsupported method.');

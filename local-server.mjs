@@ -14,7 +14,7 @@ import { handleContact } from './server/contact.mjs';
 
 import { admin } from './password verification/admin.mjs';
 
-const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.jpeg':'image/jpeg', '.jpg':'image/jpeg' };
+const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.jpeg':'image/jpeg', '.jpg':'image/jpeg' };
 types['.mjs'] = 'text/javascript';
 http.createServer(async (req, res) => {
   res.setHeader('Cache-Control','no-store');
@@ -56,7 +56,7 @@ http.createServer(async (req, res) => {
     } catch { res.writeHead(400).end('Request failed'); }
     return;
   }
-  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:admin|desktop|projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
+  if (req.method !== 'GET' || !/^\/(?:index\.html|(?:admin|desktop|projects|portfolio|learnings)(?:\/[\w-]+)*(?:\.(?:html|m?js|css|webp|png|jpg|jpeg))?\/?)?$/.test(path)) return res.writeHead(404).end();
   if (!extname(path) && !path.endsWith('/')) return res.writeHead(302,{Location:path+'/'}).end();
   const file = path.endsWith('/') ? path+'index.html' : path;
   try {

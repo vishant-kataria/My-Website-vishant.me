@@ -1,8 +1,8 @@
 import {isWebp} from './catalog.js'
 
 export const walls = new Map([
-  ['island',{name:'Island',image:'/desktop/island.png'}],
-  ['meadow',{name:'Meadow',image:'/desktop/meadow.png'}]
+  ['island',{name:'Island',image:'/desktop/wallpapers/island.webp'}],
+  ['meadow',{name:'Meadow',image:'/desktop/wallpapers/meadow.webp'}]
 ])
 export const localId = 'local:photo'
 

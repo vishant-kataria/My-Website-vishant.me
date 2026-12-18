@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0.2 — 2026-12-18
+
+- Switched the bundled wallpapers to full-resolution WebP. Meadow dropped from 1,905,638 to 219,232 bytes and Island from 3,449,718 to 568,652 bytes.
+- Preload Meadow on the desktop, Projects and owner sign-in while the published settings load. The saved choice still controls which wallpaper appears.
+- Updated Studio, the owner overview and local preview server to use the same WebP assets. Kept the original PNGs as source files.
+
 ## v1.2.0.1 — 2026-12-18
 
 - Wait for the published wallpaper and local preferences before painting the desktop or Projects. Show the published wallpaper on owner sign-in, including after sign-out.

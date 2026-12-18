@@ -37,7 +37,7 @@ async function overview(root:HTMLElement){
     <div>Dock favorites<strong>${pinned.length}</strong></div><div>Wallpapers<strong>${2+studio.wallpapers.length}</strong></div>
     <button class="btn">Manage apps →</button></div></div>
     <h2>Pinned to the dock</h2><div class="pinned-list"></div><button class="btn">Customize desktop →</button>`
-  root.querySelector('img')!.src=studio.wallpapers.find(w=>w.id===wall)?.image || (wall==='meadow'?'/desktop/meadow.png':'/desktop/island.png')
+  root.querySelector('img')!.src=studio.wallpapers.find(w=>w.id===wall)?.image || (wall==='meadow'?'/desktop/wallpapers/meadow.webp':'/desktop/wallpapers/island.webp')
   const buttons=root.querySelectorAll('button')
   buttons[0].onclick=()=>select('apps')
   buttons[1].onclick=()=>select('studio')

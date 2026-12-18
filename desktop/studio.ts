@@ -19,7 +19,7 @@ interface Wallpaper {id:string, name:string, image:string, visible:boolean}
 interface Studio {settings:Settings, revision:string, wallpapers:Wallpaper[]}
 
 const builtins = ['island','meadow'].map(id=>({
-  id, name:id==='island'?'Island':'Meadow', image:'/desktop/'+id+'.png', visible:true
+  id, name:id==='island'?'Island':'Meadow', image:'/desktop/wallpapers/'+id+'.webp', visible:true
 }))
 const defaults:Settings = {wall:'island',fit:'cover',x:50,y:50,position:'bottom',size:64,gap:24,labels:false,zoom:true,dim:false,floating:false}
 

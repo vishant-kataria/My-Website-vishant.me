@@ -2,7 +2,8 @@ import { ownerSession } from './owner-session.mjs';
 import { githubLink, queryDatabase } from '../database.mjs';
 import { projectLink } from '../../projects/links.mjs';
 import { manageApps } from '../apps.mjs';
-import { manageStudio, serveWallpaper, wallpaper } from '../studio.mjs';
+import { manageStudio, serveWallpaper } from '../studio.mjs';
+import { ownerPreview, preparePreview, removePreview } from '../project-assets.mjs';
 import { managePortfolio, portfolioImage, portfolioStore } from '../portfolio.mjs';
 
 // Compare only editable columns, atomically with the write. No extra grants needed.
@@ -47,6 +48,7 @@ export async function admin(req, res, action, local = false) {
         `SELECT id,name,type,deployed_url,local_url,project_path,start_cmd,drive_link,screenshot,status,featured,github_url,description,tags,${revision} AS revision FROM public.projects WHERE id=$1`,
         [data.id]);
       if (!project) throw fail(404,'Project not found');
+      if(project.screenshot)project.screenshot=await ownerPreview(project.screenshot);
       return reply(200,project);
     }
     if (action !== 'projects' || !['GET','POST','PATCH','DELETE'].includes(req.method)) throw fail(405,'Unsupported request');
@@ -59,9 +61,10 @@ export async function admin(req, res, action, local = false) {
       if (typeof data.revision !== 'string' || !/^[0-9a-f]{32}$/.test(data.revision))
         throw fail(409,'Refresh the project list and open the project again.');
     }
-    let rows;
+    let rows, previous, next;
     if (req.method === 'DELETE') {
-      rows = await sql(`DELETE FROM public.projects WHERE id=$1 AND ${revision}=$2 RETURNING id`,[data.id,data.revision]);
+      rows = await sql(`DELETE FROM public.projects WHERE id=$1 AND ${revision}=$2 RETURNING id,screenshot`,[data.id,data.revision]);
+      previous=rows[0]?.screenshot;
     } else {
       const fields = ['type','name','localUrl','deployedUrl','projectPath','startCmd','driveLink'].map(key => data[key] ?? '');
       if (fields.some(v => typeof v !== 'string' || v.length > 2048) || !data.name?.trim() || !['local','deployed'].includes(data.type)) throw fail(400,'Invalid project fields');
@@ -85,7 +88,13 @@ export async function admin(req, res, action, local = false) {
         throw fail(400,'Remove fields that do not match the project type.');
       const shot=data.screenshot
       if(shot!==undefined && shot!==null && typeof shot!=='string')throw fail(400,'Invalid screenshot')
-      fields.push(shot?wallpaper({id:'preview',name:'Screenshot',visible:true,image:shot}).image:shot??null)
+      if(req.method==='PATCH'){
+        const [current]=await sql(`SELECT screenshot FROM public.projects WHERE id=$1 AND ${revision}=$2`,[data.id,data.revision]);
+        if(!current)throw fail(409,'This project changed or was removed. Reopen it before making changes.');
+        previous=current.screenshot;
+      }
+      next=await preparePreview(previous,shot,status==='hidden');
+      fields.push(next)
       fields.push(status,featured,github_url,description.trim(),JSON.stringify([...new Set(tags.map(tag=>tag.trim()))]));
       rows = req.method === 'POST'
         ? await sql(`INSERT INTO public.projects(type,name,local_url,deployed_url,project_path,start_cmd,drive_link,screenshot,status,featured,github_url,description,tags)
@@ -93,8 +102,16 @@ export async function admin(req, res, action, local = false) {
         : await sql(`UPDATE public.projects SET type=$1,name=$2,local_url=$3,deployed_url=$4,project_path=$5,start_cmd=$6,drive_link=$7,screenshot=COALESCE($8,screenshot),
             status=$9,featured=$10,github_url=$11,description=$12,tags=$13::jsonb WHERE id=$14 AND ${revision}=$15 RETURNING id`,[...fields,data.id,data.revision]);
     }
-    if (!rows.length) throw fail(409,'This project changed or was removed. Reopen it before making changes.');
-    reply(200,rows[0]);
+    if (!rows.length) {
+      await removePreview(next).catch(()=>{});
+      throw fail(409,'This project changed or was removed. Reopen it before making changes.');
+    }
+    const result={id:rows[0].id};
+    if(previous && (next!=null || req.method==='DELETE')){
+      try {await removePreview(previous)}
+      catch {result.assetWarning='Saved. Removal from Azure failed. Check image storage.'}
+    }
+    reply(200,result);
   } catch (error) {
     reply(error.status || 500,{error:error.status ? error.message : 'Database request failed'});
   }

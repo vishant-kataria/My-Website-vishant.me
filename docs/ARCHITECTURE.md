@@ -23,6 +23,12 @@ For an offline static build no database credentials are needed. Run `npm run typ
 - The project list validates incoming rows at runtime. projects/links.mjs validates public destinations and projects/links.d.mts describes its TypeScript interface. Keep them synchronized. The directory shows an error if the public list fails.
 - /portfolio/ is a standalone portfolio. /learnings/ retains its existing code. /link-tree is a Vercel rewrite. Payments opens externally. Existing owner endpoints, practice data and authentication remain server-side.
 
+## Project screenshots
+
+The editor sends compressed WebP to the authenticated project API. Azure stores the bytes. Neon holds an `azure:<uuid>` reference or an owner-only `azure-private:<uuid>` reference for hidden projects. The anonymous route at `https://assets.vishant.me/projects/<uuid>.webp` serves only public project images. Replacements get fresh URLs. Hiding a project removes the original at the origin, but cached copies can remain for 24 hours. Never upload sensitive images as public previews.
+
+Explorer warms up to nine previews and keeps bundled screenshots for outages. Legacy inline previews continue to use the private API during rollout. Deploy the asset service first, then the site, then switch staged database references after verifying each upload.
+
 ## Portfolio and guestbook
 
 The responsive page in `portfolio/` loads the published document and approved letters from `POST /api/portfolio`. The bundled `defaults.json` is public and supplies the initial content. Keep all sample content and private drafts out of it. Story links use `/portfolio/#story/<id>`. Photos load through `GET /api/portfolio-image?id=<uuid>`.
@@ -108,7 +114,7 @@ For rollback, restore the previous known-good production deployment in Vercel, v
 
 ## Projects Explorer (v1.2.0.0)
 
-On 2026-12-18 the Projects database received server/permissions/project-previews.sql followed by server/permissions/project-archive.sql. Both are one-time migrations. Keep the columns, archive entries and row-level security policies intact during application rollback. The public list includes preview availability but omits image bytes. POST /api/preview returns a single public WebP. A null screenshot allows a bundled image for a matching project ID and URL. An empty string explicitly removes it. New projects use folder art until an owner uploads an image. No automatic capture runs on save. The build serves the desktop shell at /projects/ and /projects/index.html. Local instructions and owner APIs remain separate.
+On 2026-12-18 the Projects database received server/permissions/project-previews.sql followed by server/permissions/project-archive.sql. Both are one-time migrations. Keep the columns, archive entries and row-level security policies intact during application rollback. The public list includes preview availability but omits image bytes. POST /api/preview remains available for older inline images. A null screenshot allows a bundled image for a matching project ID and URL. An empty string explicitly removes it. New projects use folder art until an owner uploads an image. No automatic capture runs on save. The build serves the desktop shell at /projects/ and /projects/index.html. Local instructions and owner APIs remain separate.
 
 All Projects contains active entries. Featured is an active subset. In development and Recycle Bin are public separate sections. Hidden entries stay out of the public list, detail and screenshot APIs. Archive keeps setup fields and links but suppresses demo destinations. The dock and Explorer share the same archive. HTML Lab has an explicit Open webpage link to /learnings/. Its public source and the downloader repository are available in Quick Look.
 

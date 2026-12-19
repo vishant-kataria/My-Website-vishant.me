@@ -10,17 +10,18 @@ async function compress(file:File){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Choose a PNG, JPEG or WebP up to 12 MB.')
   const image=await createImageBitmap(file)
   const canvas=document.createElement('canvas')
-  const scale=Math.min(1,1600/Math.max(image.width,image.height))
+  const scale=Math.min(1,1280/Math.max(image.width,image.height))
   canvas.width=Math.max(1,Math.round(image.width*scale))
   canvas.height=Math.max(1,Math.round(image.height*scale))
   const ctx=canvas.getContext('2d')!
+  ctx.imageSmoothingQuality='high'
   ctx.fillStyle='#fff'
   ctx.fillRect(0,0,canvas.width,canvas.height)
   ctx.drawImage(image,0,0,canvas.width,canvas.height)
   image.close()
-  for(const quality of [.88,.75,.55]){
+  for(const quality of [.8,.68,.55]){
     const data=canvas.toDataURL('image/webp',quality)
-    if(data.startsWith('data:image/webp;')&&data.length<=682687)return data
+    if(data.startsWith('data:image/webp;')&&data.length<=(quality===.55?682687:245760))return data
   }
   throw Error('Choose a smaller screenshot.')
 }
@@ -135,8 +136,17 @@ export function projectManager(root:HTMLElement){
     input('status').onchange=toggle
     let screenshot:string|undefined
     function show(src?:string){
+      img.onerror=null
       img.hidden=remove.hidden=!src
-      if(src)img.src=src
+      if(!src){img.removeAttribute('src');return}
+      img.onerror=()=>{
+        img.onerror=null
+        const fallback=p&&projectImage(p)
+        if(fallback&&fallback!==src)img.src=fallback
+        else img.hidden=true
+        status.textContent='Screenshot unavailable.'+(fallback&&fallback!==src?' Showing the bundled preview.':'')
+      }
+      img.src=src
     }
     if(p)show(projectImage(p,p.screenshot))
     remove.onclick=()=>{screenshot='';file.value='';show()}
@@ -155,7 +165,7 @@ export function projectManager(root:HTMLElement){
       const reauth=await confirmOwner()
       if(!reauth)return
       form.inert=true
-      try{await adminRequest('projects','DELETE',{id:Number(p.id),revision:p.revision,reauth});await list()}
+      try{const result=await adminRequest('projects','DELETE',{id:Number(p.id),revision:p.revision,reauth}) as {assetWarning?:string};await list(result.assetWarning)}
       catch(e){status.textContent=message(e);form.inert=false}
     }
     form.onsubmit=async e=>{
@@ -172,8 +182,8 @@ export function projectManager(root:HTMLElement){
       if(p?.type==='local'&&data.kind==='deployed'&&!confirm('Replace the existing local setup details with the new website?'))return
       form.inert=true
       try{
-        await adminRequest('projects',p?'PATCH':'POST',{...data,type:data.kind,name:data.title,featured,tags,screenshot:screenshot??(changedSite?'':undefined),...(p?{id:Number(p.id),revision:p.revision}:{})})
-        await list('Saved '+data.title+' · '+labels[input('status').value as State])
+        const result=await adminRequest('projects',p?'PATCH':'POST',{...data,type:data.kind,name:data.title,featured,tags,screenshot:screenshot??(changedSite?'':undefined),...(p?{id:Number(p.id),revision:p.revision}:{})}) as {assetWarning?:string}
+        await list(result.assetWarning??'Saved '+data.title+' · '+labels[input('status').value as State])
       }catch(e){form.inert=false;status.textContent=message(e)}
     }
   }

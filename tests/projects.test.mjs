@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { api } from '../server/database.mjs';
 import { admin } from '../server/auth/admin.mjs';
 import { projectLink } from '../projects/links.mjs';
+import { ownerPreview, preparePreview, removePreview } from '../server/project-assets.mjs';
+import sharp from 'sharp';
 
 const metadata = {status:'active',featured:false,github_url:'',description:'',tags:[]};
 
@@ -39,7 +41,7 @@ test('expired sessions, invalid links and stale changes cannot modify projects',
       rows = active ? [{}] : [];
     } else {
       assert.match(query,/WHERE id=\$\d+ AND md5\(jsonb_build_array/);
-      writes.push(query.split(' ')[0]);
+      if(!query.startsWith('SELECT'))writes.push(query.split(' ')[0]);
       rows = params.at(-1) === revision ? [{id:1}] : [];
     }
     return {ok:true,json:async()=>({rows})};
@@ -68,11 +70,51 @@ test('expired sessions, invalid links and stale changes cannot modify projects',
     assert.equal(await write(method,{...row,revision:'c'.repeat(32)}),409);
     assert.equal(await write(method,row),200);
   }
-  assert.deepEqual(writes,['UPDATE','UPDATE','DELETE','DELETE']);
+  assert.deepEqual(writes,['UPDATE','DELETE','DELETE']);
   for(const status of ['archived','hidden','development']){
     assert.equal(await write('PATCH',{...row,status,deployedUrl:'',github_url:'https://github.com/test/demo',tags:['TS']}),200);
   }
 });
+
+test('project uploads are immutable and hidden screenshots use a distinct private object', async t=>{
+  const image=await sharp({create:{width:32,height:32,channels:3,background:'green'}}).webp().toBuffer()
+  const shot='data:image/webp;base64,'+image.toString('base64')
+  const files=new Map()
+  t.mock.method(globalThis,'fetch',async(url,{method,body})=>{
+    const path=new URL(url).pathname
+    if(method==='PUT'){
+      assert.deepEqual(body,image)
+      assert.ok(!files.has(path))
+      files.set(path,body)
+      return new Response(null,{status:201})
+    }
+    if(method==='DELETE'){
+      files.delete(path)
+      return new Response(null,{status:204})
+    }
+    return new Response(files.get(path),{headers:{'Content-Type':'image/webp'}})
+  })
+  const old=process.env.ASSET_SERVICE_KEY
+  process.env.ASSET_SERVICE_KEY='a'.repeat(64)
+  t.after(()=>{if(old===undefined)delete process.env.ASSET_SERVICE_KEY;else process.env.ASSET_SERVICE_KEY=old})
+  const ref=await preparePreview(null,shot,true)
+  assert.match(ref,/^azure-private:/)
+  assert.match([...files.keys()][0],/^\/v1\/project-private\//)
+  assert.equal(await ownerPreview(ref),shot)
+  const published=await preparePreview(ref,undefined,false)
+  assert.match(published,/^azure:/)
+  assert.match([...files.keys()][1],/^\/v1\/project\//)
+  assert.equal(await ownerPreview(published),published)
+  assert.equal(await preparePreview(published,undefined,false),null)
+  assert.equal(await preparePreview(published,'',false),'')
+  const replacement=await preparePreview(published,shot,false)
+  assert.notEqual(replacement,published)
+  const hidden=await preparePreview(replacement,null,true)
+  assert.equal(await ownerPreview(hidden),shot)
+  for(const value of [ref,published,replacement,hidden])await removePreview(value)
+  assert.equal(files.size,0)
+  await assert.rejects(preparePreview(null,published,false),{status:400})
+})
 
 test('project details require a valid admin session', async t => {
   process.env.PROJECTS_DATABASE_URL = 'https://test.neon.tech';

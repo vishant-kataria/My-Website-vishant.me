@@ -63,23 +63,43 @@ export async function projects(content:HTMLElement,bin=false){
   let rows:Project[]=[],items:Project[]=[],selected=0,error=false,loaded=false
   let filter:Section=bin?'Recycle Bin':'All Projects'
   const files=()=>Array.from(grid.querySelectorAll<HTMLElement>('.ex-file'))
-  const shots=new Map<Project,Promise<string|undefined>>()
-  async function screenshot(p:Project){
-    if(p.preview!=='custom')return projectImage(p,p.preview==='removed'?'':null)
-    const response=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:Number(p.id)})})
-    if(response.ok)return projectImage(p,(await response.json()).screenshot)
+  const shots=new Map<Project,Promise<HTMLImageElement|undefined>>()
+  async function screenshot(p:Project,priority:'high'|'low'){
+    if(p.preview==='removed')return
+    const fallback=projectImage(p)
+    let preview=p.preview
+    if(preview==='custom'){
+      const response=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:Number(p.id)})})
+      if(!response.ok)throw Error('Preview unavailable')
+      preview=(await response.json()).screenshot
+    }
+    const src=projectImage(p,preview)
+    if(!src)return
+    const img=new Image()
+    img.alt=p.name+' screenshot'
+    img.fetchPriority=priority
+    img.src=src
+    try{await img.decode()}
+    catch{
+      if(!fallback||fallback===src)return
+      img.src=fallback
+      await img.decode()
+    }
+    return img
+  }
+  function load(p:Project,priority:'high'|'low'){
+    const cached=shots.get(p)
+    if(cached)return cached
+    const pending=screenshot(p,priority).catch(()=>{shots.delete(p);return undefined})
+    shots.set(p,pending)
+    return pending
   }
   function describe(target:HTMLElement,p:Project){
     const cover=element('div','ex-cover')
     cover.append(folder(Number(p.id)))
-    if(!shots.has(p))shots.set(p,screenshot(p))
-    void shots.get(p)!.then(src=>{
-      if(!src||!cover.isConnected)return
-      const img=new Image()
-      img.alt=p.name+' screenshot'
-      img.onload=()=>cover.replaceChildren(img)
-      img.src=src
-    }).catch(()=>shots.delete(p))
+    void load(p,'high').then(img=>{
+      if(img&&cover.isConnected)cover.replaceChildren(img.isConnected?img.cloneNode():img)
+    })
     const href=website(p),repo=repository(p)
     const source=p.status==='archived'?'Archived':p.status==='development'?'In development':href?new URL(href).hostname:'Project'
     target.append(cover,element('h2','',p.name),element('small','',source))
@@ -170,6 +190,8 @@ export async function projects(content:HTMLElement,bin=false){
       grid.append(entry)
     })
     select(0)
+    // Warm visible projects only. Legacy database previews remain on demand.
+    for(const p of items.slice(1,9))if(p.preview!=='custom')void load(p,'low')
     if(!items.length){
       const text=!loaded?'Loading…':error?'Could not load projects. Reopen Projects to retry.':
         query?'No matching projects.':archived?'The Recycle Bin is empty.':filter==='In development'?'No projects in development.':

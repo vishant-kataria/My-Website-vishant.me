@@ -37,13 +37,16 @@ export async function api(path, data) {
     case '/api/preview': {
       if(!Number.isSafeInteger(data.id)||data.id<1)throw Error('Invalid project')
       const [row]=await sql("SELECT screenshot FROM public.projects WHERE id=$1 AND status <> 'hidden'",[data.id])
-      return {screenshot:row?.screenshot??null}
+      return {screenshot:row?.screenshot?.startsWith('azure-private:')?null:row?.screenshot??null}
     }
     case '/api/projects':
     case '/api/project': {
       const single = path === '/api/project';
       const rows = await sql(
-        "SELECT id, name, type, deployed_url, status, featured, github_url, description, tags, CASE WHEN screenshot IS NULL THEN NULL WHEN screenshot='' THEN 'removed' ELSE 'custom' END AS preview FROM public.projects WHERE status <> 'hidden' " +
+        `SELECT id, name, type, deployed_url, status, featured, github_url, description, tags,
+          CASE WHEN screenshot IS NULL THEN NULL WHEN screenshot='' THEN 'removed'
+            WHEN screenshot ~ '^azure:[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' THEN screenshot
+            ELSE 'custom' END AS preview FROM public.projects WHERE status <> 'hidden' ` +
         (single ? 'AND id=$1' : 'ORDER BY id'), single ? [data.id] : []);
       return rows.filter(row => row.status !== 'hidden').map(({ id, name, type, deployed_url, preview, status, featured, github_url, description, tags }) => {
         const link = type === 'deployed' && status !== 'archived' ? projectLink(deployed_url) : null;

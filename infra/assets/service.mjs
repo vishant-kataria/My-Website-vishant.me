@@ -4,7 +4,7 @@ import {readFile,writeFile,unlink} from 'node:fs/promises'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-// The tunnel is transport only. Every object operation requires the service key.
+// The tunnel is transport only. Only public project previews have an anonymous read route.
 export function imageServer(root,key) {
   if(!/^[a-f0-9]{64}$/.test(key||'')) throw Error('Missing asset service key')
   const expected=Buffer.from('Bearer '+key)
@@ -13,9 +13,21 @@ export function imageServer(root,key) {
     res.setHeader('X-Content-Type-Options','nosniff')
     const end=status=>res.writeHead(status).end()
     if(req.method==='GET'&&req.url==='/health')return end(204)
+    const preview=/^\/projects\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.webp$/.exec(req.url)
+    if(preview && (req.method==='GET'||req.method==='HEAD')){
+      try{
+        const bytes=await readFile(join(root,'project-'+preview[1]+'.webp'))
+        res.writeHead(200,{
+          'Content-Type':'image/webp','Content-Length':bytes.length,
+          'Cache-Control':'public, max-age=86400, immutable',
+          'Timing-Allow-Origin':'*'
+        }).end(req.method==='HEAD'?undefined:bytes)
+      }catch(e){end(e.code==='ENOENT'?404:500)}
+      return
+    }
     const auth=Buffer.from(req.headers.authorization||'')
     if(auth.length!==expected.length||!timingSafeEqual(auth,expected))return end(403)
-    const match=/^\/v1\/(photo|desktop|mobile|thumb)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.webp$/.exec(req.url)
+    const match=/^\/v1\/(photo|desktop|mobile|thumb|project|project-private)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.webp$/.exec(req.url)
     if(!match)return end(404)
     const file=join(root,match[1]+'-'+match[2]+'.webp')
     try {

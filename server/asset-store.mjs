@@ -1,7 +1,7 @@
 export function assetStore(kind='photo',key=process.env.ASSET_SERVICE_KEY,request=fetch){
   async function send(method,id,body){
     if(!/^[a-f0-9]{64}$/.test(key||''))throw Error('Image storage unavailable')
-    if(!['photo','desktop','mobile','thumb'].includes(kind)||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
+    if(!['photo','desktop','mobile','thumb','project','project-private'].includes(kind)||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
       throw Error('Invalid asset')
     const response=await request('https://assets.vishant.me/v1/'+kind+'/'+id+'.webp',{
       method,body,headers:{Authorization:'Bearer '+key,'Content-Type':'image/webp'},

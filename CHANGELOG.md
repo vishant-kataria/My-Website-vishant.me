@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0.3 — Faster project previews with Azure and Cloudflare · 2026-12-19
+
+- Projects Explorer preloads visible screenshots so switching folders no longer requires a separate database request for each migrated preview.
+- The editor compresses screenshots to WebP and stores them on Azure. Neon keeps a reference to each image.
+- Public previews use Cloudflare and browser caching for 24 hours. Replacing a screenshot gives it a new URL immediately.
+- Hidden previews use authenticated storage. Previously public copies can remain cached until expiry. Bundled previews remain available if an image fails to load.
+
 ## v1.3.0.2 — Repository cleanup and contributor guides · 2026-12-18
 
 - Rewrote the README with a route map, request flow diagram and local setup instructions. Added guides for contributors, backend configuration and automated releases.
